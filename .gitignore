@@ -31,3 +31,7 @@ TestResults/
 *.trx
 *.coverage
 coverage*.xml
+/ref
+/AGENTS.md
+/.bdsharp
+/.codebuddy
