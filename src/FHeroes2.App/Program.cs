@@ -47,7 +47,7 @@ internal static class Program
             "FHeroes2Sharp - C# / .NET 10 port of fheroes2\n" +
             "\n" +
             "usage:\n" +
-            "  FHeroes2Sharp [--scene diagnostics] [--scale <1..4>] [--fullscreen]\n" +
+            "  FHeroes2Sharp [--scene diagnostics|mainmenu] [--scale <1..4>] [--fullscreen]\n" +
             "                [--smoke-frames <n>] [--screenshot <png>] [--screenshot-frame <n>]\n" +
             "                [--cursor <x,y>] [--language <xx>] [--data <dir>]\n" +
             "  F2 toggles the game text between the selected language and English.\n");

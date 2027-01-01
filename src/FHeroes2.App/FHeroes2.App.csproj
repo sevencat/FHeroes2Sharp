@@ -54,6 +54,11 @@
     <EmbeddedResource Include="..\..\assets\logo.ico" LogicalName="logo.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="FHeroes2.UI.Tests" />
+    <InternalsVisibleTo Include="FHeroes2.Game.Tests" />
+  </ItemGroup>
+
   <!-- M2.3: compiled translation catalogs (translations/zh_CN.mo next to the executable, searched
        as &lt;root&gt;\translations\&lt;lang&gt;.mo). -->
   <ItemGroup>

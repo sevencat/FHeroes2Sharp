@@ -43,7 +43,11 @@ param(
     [string] $ZlibRoot = '',
 
     [Parameter(Mandatory = $false)]
-    [string] $Output = (Join-Path $PSScriptRoot '../../tools-output/reference/fh2_reference.exe')
+    [string] $Output = (Join-Path $PSScriptRoot '../../tools-output/reference/fh2_reference.exe'),
+
+    # Build only the standalone MP2 reader (fh2_mp2_dump.exe) and skip the reference exporter.
+    [Parameter(Mandatory = $false)]
+    [switch] $Mp2DumpOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -77,6 +81,73 @@ $engineSources = @(
     'src/engine/system.cpp',
     'src/engine/tools.cpp',
     'src/engine/zzlib.cpp'
+) | ForEach-Object { Join-Path $Fheroes2Source $_ }
+
+# The dialog widgets (text, button fonts, buttons, StandardWindow) are pulled in verbatim from
+# fheroes2 and call Assets::getImage(). Only the asset layer is stubbed by tools-reference/fh2_assets_stub.cpp
+# (see the note there); these are the UI translation units themselves.
+$uiSources = @(
+    'src/fheroes2/gui/ui_font.cpp',
+    'src/fheroes2/gui/ui_text.cpp',
+    'src/fheroes2/gui/ui_button.cpp',
+    'src/fheroes2/gui/ui_window.cpp',
+    'src/fheroes2/gui/ui_option_item.cpp',
+    'src/fheroes2/gui/ui_scrollbar.cpp'
+) | ForEach-Object { Join-Path $Fheroes2Source $_ }
+$engineSources += $uiSources
+$engineSources += (Join-Path $PSScriptRoot '../reference/fh2_assets_stub.cpp')
+
+# Hotkeys and settings: the real game translation units (game_hotkeys.cpp, settings.cpp) and
+# TinyConfig, so that the hotkey file / configuration file handling is compared with the genuine
+# code. Engine pieces they call but that are not linked (render engine, cursor, logging, players)
+# are stubbed in fh2_probe_engine_stubs.cpp; the key naming helpers are copied from
+# localevent.cpp into fh2_hotkey_shim.cpp (see the comment there).
+$settingsSources = @(
+    'src/fheroes2/game/game_hotkeys.cpp',
+    'src/fheroes2/system/settings.cpp',
+    'src/fheroes2/maps/maps_fileinfo.cpp',
+    'src/fheroes2/maps/mp2_helper.cpp',
+    'src/engine/dir.cpp',
+    'src/engine/tinyconfig.cpp'
+) | ForEach-Object { Join-Path $Fheroes2Source $_ }
+$engineSources += $settingsSources
+$engineSources += (Join-Path $PSScriptRoot '../reference/fh2_hotkey_shim.cpp')
+$engineSources += (Join-Path $PSScriptRoot '../reference/fh2_maps_shim.cpp')
+$engineSources += (Join-Path $PSScriptRoot '../reference/fh2_probe_engine_stubs.cpp')
+
+# The scenario selection dialog (dialog_selectscenario.cpp): compiled verbatim so that the
+# 'scenario' command draws the panel with the real ScenarioListBox / SelectScenario code. The
+# source lives next to the other dialog translation units; its ListBox base is header-only.
+$engineSources += (Join-Path $Fheroes2Source 'src/fheroes2/dialog/dialog_selectscenario.cpp')
+
+# The H2D reader (h2d_file.cpp) feeds the generated settings option icons (game_assets.cpp:5202-5266).
+# h2d.cpp (the H2DInitializer singleton) is not linked: the probe's asset stub reads the images
+# directly through fheroes2::h2d::readImage() of h2d_file.cpp and the same resurrection.h2d path.
+$engineSources += (Join-Path $Fheroes2Source 'src/engine/h2d_file.cpp')
+
+# Headers of the game layer that the UI translation units include (game_assets.h, dialog.h,
+# settings.h, ...), without compiling the game sources themselves.
+$gameIncludeDirectories = @(
+    'src/fheroes2/gui',
+    'src/fheroes2/game',
+    'src/fheroes2/dialog',
+    'src/fheroes2/system',
+    'src/fheroes2/agg',
+    'src/fheroes2/army',
+    'src/fheroes2/battle',
+    'src/fheroes2/castle',
+    'src/fheroes2/heroes',
+    'src/fheroes2/kingdom',
+    'src/fheroes2/maps',
+    'src/fheroes2/monster',
+    'src/fheroes2/resource',
+    'src/fheroes2/spell',
+    'src/fheroes2/ai',
+    'src/fheroes2/editor',
+    'src/fheroes2/world',
+    'src/fheroes2/campaign',
+    'src/fheroes2/h2d',
+    'src/fheroes2'
 ) | ForEach-Object { Join-Path $Fheroes2Source $_ }
 
 $missing = $engineSources | Where-Object { -not (Test-Path -LiteralPath $_) }
@@ -218,11 +289,13 @@ if ($msysCompiler -and (Test-Path -LiteralPath $msysCompiler)) {
         '-O2'
         '-DNDEBUG'
         '-DSDL_MAIN_HANDLED'
+        '-DFH2_REFERENCE_PROBE'
         "-I$(Join-Path $Fheroes2Source 'src/engine')"
         "-I$(Join-Path $Fheroes2Source 'src')"
+        "-I$(Join-Path $PSScriptRoot '../reference')"
         "-I$(Join-Path $MsysRoot 'include/SDL2')"
         $source
-    ) + $engineSources + @(
+    ) + ($gameIncludeDirectories | ForEach-Object { "-I$_" }) + $engineSources + @(
         '-lmingw32'
         '-lSDL2'
         '-lz'
@@ -289,16 +362,18 @@ $arguments = @(
     '/MT'
     '/DNDEBUG'
     '/DSDL_MAIN_HANDLED'
+    '/DFH2_REFERENCE_PROBE'
     '/W3'
     '/utf-8'
     "/I$(Join-Path $Fheroes2Source 'src/engine')"
     "/I$(Join-Path $Fheroes2Source 'src')"
+    "/I$(Join-Path $PSScriptRoot '../reference')"
     "/I$(Join-Path $resolvedSdl2 'include')"
     "/I$resolvedZlib"
     "/Fo$buildDirectory\\"
     "/Fe$Output"
     "`"$source`""
-) + ($engineSources | ForEach-Object { "`"$_`"" }) + ($zlibSources | ForEach-Object { "`"$_`"" }) + @(
+) + ($gameIncludeDirectories | ForEach-Object { "/I$_" }) + ($engineSources | ForEach-Object { "`"$_`"" }) + ($zlibSources | ForEach-Object { "`"$_`"" }) + @(
     "`"$(Join-Path $resolvedSdl2 'lib\x64\SDL2.lib')`""
 )
 
@@ -319,16 +394,59 @@ $env:LIB = @(
     $sdk.LibUcrt
 ) -join ';'
 
-Write-Host "Compiling $([System.IO.Path]::GetFileName($source)) with $($msvc.BinDirectory)\cl.exe ..."
-& (Join-Path $msvc.BinDirectory 'cl.exe') "@$responseFile"
-if ($LASTEXITCODE -ne 0) {
-    throw "The C++ compiler failed with exit code $LASTEXITCODE."
-}
+if (-not $Mp2DumpOnly) {
+    Write-Host "Compiling $([System.IO.Path]::GetFileName($source)) with $($msvc.BinDirectory)\cl.exe ..."
+    & (Join-Path $msvc.BinDirectory 'cl.exe') "@$responseFile"
+    if ($LASTEXITCODE -ne 0) {
+        throw "The C++ compiler failed with exit code $LASTEXITCODE."
+    }
 
-Write-Host "Reference exporter written to '$Output'."
+    Write-Host "Reference exporter written to '$Output'."
+}
 
 # The exporter links SDL2.dll from the reference runtime; copy it next to the executable.
 $runtimePath = Join-Path $resolvedSdl2 'lib\x64\SDL2.dll'
 if (Test-Path -LiteralPath $runtimePath) {
     Copy-Item -LiteralPath $runtimePath -Destination $outputDirectory -Force
 }
+
+# The standalone MP2 reader (tools/reference/fh2_mp2_dump.cpp): reads a map file with the real
+# maps_fileinfo.cpp / mp2_helper.cpp and prints the parsed sections. It links only those game
+# sources plus the probe shims; no SDL2 is needed. Build failures are reported but do not fail
+# the reference exporter build.
+function Build-Mp2Dump {
+    $mp2Output = Join-Path $outputDirectory 'fh2_mp2_dump.exe'
+    $mp2BuildDirectory = Join-Path $buildDirectory 'mp2'
+    New-Item -ItemType Directory -Force -Path $mp2BuildDirectory | Out-Null
+    $mp2Response = Join-Path $mp2BuildDirectory 'fh2_mp2_dump.rsp'
+    $mp2Arguments = @(
+        '/nologo'
+        '/std:c++17'
+        '/EHsc'
+        '/O2'
+        '/MT'
+        '/DNDEBUG'
+        '/W3'
+        '/utf-8'
+        "/I$(Join-Path $Fheroes2Source 'src/engine')"
+        "/I$(Join-Path $Fheroes2Source 'src')"
+        "/I$(Join-Path $PSScriptRoot '../reference')"
+        "/I$(Join-Path $resolvedSdl2 'include')"
+        "/I$resolvedZlib"
+        "/Fo$mp2BuildDirectory\\"
+        "/Fe$mp2Output"
+        "`"$(Join-Path $PSScriptRoot '../reference/fh2_mp2_dump.cpp')`""
+    ) + ($gameIncludeDirectories | ForEach-Object { "/I$_" }) + ($engineSources | ForEach-Object { "`"$_`"" }) + ($zlibSources | ForEach-Object { "`"$_`"" }) + @(
+        "`"$(Join-Path $resolvedSdl2 'lib\x64\SDL2.lib')`""
+    )
+    Set-Content -LiteralPath $mp2Response -Value $mp2Arguments -Encoding ASCII
+    & (Join-Path $msvc.BinDirectory 'cl.exe') "@$mp2Response"
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "MP2 reader written to '$mp2Output'."
+    }
+    else {
+        Write-Warning "The MP2 reader (fh2_mp2_dump.exe) failed to build."
+    }
+}
+
+Build-Mp2Dump

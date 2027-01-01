@@ -54,6 +54,29 @@ public sealed class AssetBundle : IDisposable
     /// </summary>
     /// <param name="executablePath">Optional path whose directory is searched next to the root
     /// directories; defaults to <see cref="Environment.ProcessPath"/>.</param>
+    /// <summary>
+    /// Opens an explicit <c>heroes2.agg</c> path (the archive the tool or test was pointed at by
+    /// the command line); the expansion <c>heroes2x.agg</c> next to it is loaded the same way as
+    /// <c>AGG::isGood</c> does (agg.cpp:94-111).
+    /// </summary>
+    public static AssetBundle? OpenFromArchive(string baseArchivePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(baseArchivePath);
+
+        AssetArchive? baseArchive = AssetArchive.Open(baseArchivePath);
+        if (baseArchive is null)
+        {
+            return null;
+        }
+
+        string? expansionPath = ReplaceStringEnding(baseArchivePath, ".agg", "x.agg");
+        AssetArchive? expansionArchive = expansionPath is not null && File.Exists(expansionPath)
+            ? AssetArchive.Open(expansionPath)
+            : null;
+
+        return new AssetBundle(baseArchive, expansionArchive);
+    }
+
     public static AssetBundle? Open(string? executablePath = null)
     {
         // agg.cpp:71-73: FindFiles( "data", ".agg", false ); return false when nothing was found.

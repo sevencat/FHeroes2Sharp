@@ -322,6 +322,42 @@ public static partial class ImageOps
         Copy(input, inX, inY, output, outRoi.X, outRoi.Y, outRoi.Width, outRoi.Height);
 
     /// <summary>
+    /// <c>Blit( const Image &amp; in, Image &amp; out, const bool flip = false )</c>
+    /// (image.cpp:1210-1213): blits the whole input at (0, 0).
+    /// </summary>
+    public static void Blit(Sprite input, Sprite output, bool flip = false)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        Blit(input, 0, 0, output, 0, 0, input.Width, input.Height, flip);
+    }
+
+    /// <summary>
+    /// <c>Blit( const Image &amp; in, Image &amp; out, const Rect &amp; outRoi, const bool flip = false )</c>
+    /// (image.cpp:1215-1218): the source region is taken from (0, 0) and blitted into
+    /// <paramref name="outRoi"/>.
+    /// </summary>
+    public static void Blit(Sprite input, Sprite output, in Rect outRoi, bool flip = false) =>
+        Blit(input, 0, 0, output, outRoi.X, outRoi.Y, outRoi.Width, outRoi.Height, flip);
+
+    /// <summary>
+    /// <c>Blit( const Image &amp; in, Image &amp; out, const int32_t outX, const int32_t outY,
+    /// const bool flip = false )</c> (image.cpp:1220-1223): blits the whole input at
+    /// (<paramref name="outX"/>, <paramref name="outY"/>).
+    /// </summary>
+    public static void Blit(Sprite input, Sprite output, int outX, int outY, bool flip = false)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        Blit(input, 0, 0, output, outX, outY, input.Width, input.Height, flip);
+    }
+
+    /// <summary>
+    /// <c>Blit( const Image &amp; in, const Point &amp; inPos, Image &amp; out, const Point &amp;
+    /// outPos, const Size &amp; size, bool flip = false )</c> (image.cpp:1225-1228).
+    /// </summary>
+    public static void Blit(Sprite input, Point inPos, Sprite output, Point outPos, Size size, bool flip = false) =>
+        Blit(input, inPos.X, inPos.Y, output, outPos.X, outPos.Y, size.Width, size.Height, flip);
+
+    /// <summary>
     /// Blits a region with the transform layer semantics, <c>Blit( in, inX, inY, out, outX, outY,
     /// width, height, flip )</c> (image.cpp:1230-1354).
     /// </summary>
@@ -762,6 +798,146 @@ public static partial class ImageOps
     public static void ApplyPalette(PixelBuffer image, PaletteId paletteId) =>
         ApplyPalette(image, PaletteTable.Get(paletteId));
 
+
+    /// <summary>
+    /// Crops a rectangle out of <paramref name="image"/>, <c>Crop( const Image &amp; image, x, y,
+    /// width, height )</c> (image.cpp:1779-1825). The output keeps the layer kind of the input
+    /// (single layer in, single layer out) and is positioned at (<paramref name="x"/>,
+    /// <paramref name="y"/>). Returns an empty sprite when the rectangle misses the image.
+    /// </summary>
+    public static Sprite Crop(Sprite image, int x, int y, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+
+        if (image.Width <= 0 || image.Height <= 0 || width <= 0 || height <= 0)
+        {
+            return new Sprite(0, 0);
+        }
+
+        if (x < 0)
+        {
+            int offsetX = -x;
+            if (offsetX >= width)
+            {
+                return new Sprite(0, 0);
+            }
+
+            x = 0;
+            width -= offsetX;
+        }
+
+        if (y < 0)
+        {
+            int offsetY = -y;
+            if (offsetY >= height)
+            {
+                return new Sprite(0, 0);
+            }
+
+            y = 0;
+            height -= offsetY;
+        }
+
+        if (x > image.Width || y > image.Height)
+        {
+            return new Sprite(0, 0);
+        }
+
+        if (x + width > image.Width)
+        {
+            width -= x + width - image.Width;
+        }
+
+        if (y + height > image.Height)
+        {
+            height -= y + height - image.Height;
+        }
+
+        Sprite output = new(0, 0);
+        if (image.IsSingleLayer)
+        {
+            // image.cpp:1822-1825: the result of Crop has the same layers as the input image.
+            output.DisableTransformLayer();
+        }
+
+        output.Resize(width, height);
+        Copy(image, x, y, output, 0, 0, width, height);
+        output.SetPosition(x, y);
+        return output;
+    }
+
+    /// <summary>
+    /// Stretches a region keeping the corners, <c>Stretch( in, inX, inY, widthIn, heightIn,
+    /// widthOut, heightOut )</c> (image.cpp:2921-2986). Used by the dialog frame border.
+    /// </summary>
+    public static Sprite Stretch(Sprite input, int inX, int inY, int widthIn, int heightIn, int widthOut, int heightOut)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        if (inX < 0 || inY < 0 || widthIn <= 0 || heightIn <= 0 || inX + widthIn > input.Width || inY + heightIn > input.Height
+            || widthOut <= 0 || heightOut <= 0)
+        {
+            return new Sprite(0, 0);
+        }
+
+        Sprite output = new(0, 0);
+        if (input.IsSingleLayer)
+        {
+            output.DisableTransformLayer();
+        }
+
+        output.Resize(widthOut, heightOut);
+
+        int minWidth = Math.Min(widthIn, widthOut);
+        int minHeight = Math.Min(heightIn, heightOut);
+
+        int cornerWidth = minWidth / 3;
+        int cornerHeight = minHeight / 3;
+        int cornerX = inX + ((widthIn - cornerWidth) / 2);
+        int cornerY = inY + ((heightIn - cornerHeight) / 2);
+        int bodyWidth = minWidth - (2 * cornerWidth);
+        int bodyHeight = minHeight - (2 * cornerHeight);
+
+        int outX = (widthOut - ((widthOut / bodyWidth) * bodyWidth)) / 2;
+        int outY = (heightOut - ((heightOut / bodyHeight) * bodyHeight)) / 2;
+
+        // Create internal area
+        if (bodyWidth < widthOut && bodyHeight < heightOut)
+        {
+            for (int y = 0; y < heightOut / bodyHeight; ++y)
+            {
+                for (int x = 0; x < widthOut / bodyWidth; ++x)
+                {
+                    Copy(input, cornerX, cornerY, output, outX + (x * bodyWidth), outY + (y * bodyHeight), bodyWidth, bodyHeight);
+                }
+            }
+        }
+
+        // Create sides: top and bottom side
+        for (int x = 0; x < widthOut / bodyWidth; ++x)
+        {
+            int offsetX = outX + (x * bodyWidth);
+            Copy(input, cornerX, inY, output, offsetX, 0, bodyWidth, cornerHeight);
+            Copy(input, cornerX, inY + heightIn - cornerHeight, output, offsetX, heightOut - cornerHeight, bodyWidth, cornerHeight);
+        }
+
+        // left and right sides
+        for (int y = 0; y < heightOut / bodyHeight; ++y)
+        {
+            int offsetY = outY + (y * bodyHeight);
+            Copy(input, inX, cornerY, output, 0, offsetY, cornerWidth, bodyHeight);
+            Copy(input, inX + widthIn - cornerWidth, cornerY, output, widthOut - cornerWidth, offsetY, cornerWidth, bodyHeight);
+        }
+
+        // Create corners
+        Copy(input, inX, inY, output, 0, 0, cornerWidth, cornerHeight);
+        Copy(input, inX + widthIn - cornerWidth, inY, output, widthOut - cornerWidth, 0, cornerWidth, cornerHeight);
+        Copy(input, inX, inY + heightIn - cornerHeight, output, 0, heightOut - cornerHeight, cornerWidth, cornerHeight);
+        Copy(input, inX + widthIn - cornerWidth, inY + heightIn - cornerHeight, output, widthOut - cornerWidth, heightOut - cornerHeight, cornerWidth, cornerHeight);
+
+        return output;
+    }
+
     /// <summary>
     /// Draws <paramref name="sprite"/> at <paramref name="destinationOffset"/> with its transform
     /// layer applied, the equivalent of <c>fheroes2::Blit( const Sprite &amp; in, Image &amp; out )</c>
@@ -777,6 +953,182 @@ public static partial class ImageOps
         ArgumentNullException.ThrowIfNull(sprite);
 
         BlitSprite(destination, destinationOffset, sprite, sprite.Image.Bounds);
+    }
+
+    /// <summary>
+    /// Replaces every pixel of <paramref name="oldColorId"/> with <paramref name="newColorId"/>,
+    /// <c>ReplaceColorId( Image &amp;, oldColorId, newColorId )</c> (image.cpp:2708-2722).
+    /// </summary>
+    public static void ReplaceColorId(Sprite image, byte oldColorId, byte newColorId)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+
+        if (image.Width <= 0 || image.Height <= 0)
+        {
+            return;
+        }
+
+        Span<byte> pixels = image.Image.Pixels.AsSpan(0, image.Width * image.Height);
+        for (int index = 0; index < pixels.Length; ++index)
+        {
+            if (pixels[index] == oldColorId)
+            {
+                pixels[index] = newColorId;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Marks the pixels with the transform value 0 and the colour <paramref name="colorId"/> as
+    /// <paramref name="transformId"/> and removes the colour value to 0,
+    /// <c>ReplaceColorIdByTransformId( Image &amp;, colorId, transformId )</c>
+    /// (image.cpp:2724-2745).
+    /// </summary>
+    public static void ReplaceColorIdByTransformId(Sprite image, byte colorId, byte transformId)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+
+        if (transformId > 15 || image.IsSingleLayer)
+        {
+            return;
+        }
+
+        int count = image.Width * image.Height;
+        byte[] transform = image.Transform!;
+        byte[] pixels = image.Image.Pixels;
+
+        for (int index = 0; index < count; ++index)
+        {
+            if (transform[index] == 0 && pixels[index] == colorId)
+            {
+                transform[index] = transformId;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds a shadow (transform values) of the pixels of <paramref name="image"/>,
+    /// <c>updateShadow( Image &amp;, shadowOffset, transformId, connectCorners )</c>
+    /// (image.cpp:3318-3372). Only images with a transform layer are processed.
+    /// </summary>
+    public static void UpdateShadow(Sprite image, Point shadowOffset, byte transformId, bool connectCorners)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+
+        int imageWidth = image.Width;
+        int imageHeight = image.Height;
+        if (image.IsSingleLayer || imageWidth <= 0 || imageHeight <= 0
+            || Math.Abs(shadowOffset.X) >= imageWidth || Math.Abs(shadowOffset.Y) >= imageHeight
+            || shadowOffset.X == 0 && shadowOffset.Y == 0)
+        {
+            return;
+        }
+
+        int width = imageWidth - Math.Abs(shadowOffset.X);
+        int height = imageHeight - Math.Abs(shadowOffset.Y);
+        byte[] transform = image.Transform!;
+
+        int cornerOffsetX;
+        int cornerOffsetY;
+        int outStartX;
+        int outStartY;
+        int inStartX;
+        int inStartY;
+
+        if (shadowOffset.X > 0)
+        {
+            outStartX = shadowOffset.X;
+            inStartX = 0;
+            cornerOffsetX = 1;
+        }
+        else
+        {
+            outStartX = 0;
+            inStartX = -shadowOffset.X;
+            cornerOffsetX = -1;
+        }
+
+        if (shadowOffset.Y > 0)
+        {
+            outStartY = shadowOffset.Y;
+            inStartY = 0;
+            cornerOffsetY = imageWidth;
+        }
+        else
+        {
+            outStartY = 0;
+            inStartY = -shadowOffset.Y;
+            cornerOffsetY = -imageWidth;
+        }
+
+        for (int y = 0; y < height; ++y)
+        {
+            int outRow = (outStartY + y) * imageWidth + outStartX;
+            int inRow = (inStartY + y) * imageWidth + inStartX;
+
+            for (int x = 0; x < width; ++x)
+            {
+                int outIndex = outRow + x;
+                int inIndex = inRow + x;
+
+                if (transform[outIndex] == 1
+                    && (transform[inIndex] == 0
+                        || (connectCorners && transform[inIndex + cornerOffsetX] == 0 && transform[inIndex + cornerOffsetY] == 0)))
+                {
+                    transform[outIndex] = transformId;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Returns a sprite holding only the shadow of <paramref name="in"/>,
+    /// <c>makeShadow( const Sprite &amp; in, shadowOffset, transformId )</c>
+    /// (image.cpp:2665-2706). The shadow is offset by (-x, +y) of <paramref name="shadowOffset"/>
+    /// so only non-positive X and non-negative Y offsets are supported.
+    /// </summary>
+    public static Sprite MakeShadow(Sprite input, Point shadowOffset, byte transformId)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        if (input.Width <= 0 || input.Height <= 0 || shadowOffset.X > 0 || shadowOffset.Y < 0)
+        {
+            return new Sprite(0, 0);
+        }
+
+        int width = input.Width;
+        int height = input.Height;
+
+        // Shadow has (-x, +y) offset.
+        Sprite output = new(width - shadowOffset.X, height + shadowOffset.Y, input.OffsetX + shadowOffset.X, input.OffsetY);
+        output.Reset();
+
+        if (input.IsSingleLayer)
+        {
+            // A shadow of the fully opaque rectangle.
+            FillTransform(output, 0, shadowOffset.Y, width, height, transformId);
+            return output;
+        }
+
+        int widthOut = output.Width;
+        byte[] transformIn = input.Transform!;
+        byte[] transformOut = output.Transform!;
+        int outOffset = shadowOffset.Y * widthOut;
+
+        for (int y = 0; y < height; ++y)
+        {
+            for (int x = 0; x < width; ++x)
+            {
+                if (transformIn[(y * width) + x] == 0)
+                {
+                    transformOut[outOffset + x] = transformId;
+                }
+            }
+
+            outOffset += widthOut;
+        }
+
+        return output;
     }
 
     /// <summary>

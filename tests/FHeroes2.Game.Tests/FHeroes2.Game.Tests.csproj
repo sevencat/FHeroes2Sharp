@@ -29,4 +29,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The game loads SDL2.dll from its own directory; the tests copy it so that SDL_GetKeyName works. -->
+    <None Include="..\..\ref\fh2\SDL2.dll" Link="SDL2.dll" Condition="Exists('..\..\ref\fh2\SDL2.dll')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,211 @@
+namespace FHeroes2.Assets.Icn;
+
+/// <summary>
+/// File names of the ICN entries used by the main menu, the substring of the reference
+/// <c>ICN::icnMap</c> (fheroes2 <c>src/fheroes2/agg/icn.cpp:36-222</c>, accessor
+/// <c>ICN::getIcnFileName</c> at icn.cpp:224-227).
+/// </summary>
+/// <remarks>
+/// The full table has 1000+ entries; only the names the port has reached are listed here, in
+/// the order they were ported. Each constant is the exact archived file name (uppercase, with
+/// the <c>.ICN</c> extension) so <see cref="IcnAssets.GetImage"/> can look it up directly.
+/// </remarks>
+public static class IcnFiles
+{
+    /// <summary><c>ICN::BTNSHNGL</c> (icn.h:84, icn.cpp:57) — the five main-menu signs and the editor sign.</summary>
+    public const string BtnShngl = "BTNSHNGL.ICN";
+
+    /// <summary><c>ICN::HEROES</c> (icn.h:313, icn.cpp:102) — the main menu background, 640×480.</summary>
+    public const string Heroes = "HEROES.ICN";
+
+    /// <summary><c>ICN::SHNGANIM</c> (icn.h:622, icn.cpp:164) — the lantern animation and the settings door.</summary>
+    public const string ShngAnim = "SHNGANIM.ICN";
+
+    /// <summary><c>ICN::STONEBAK</c> — the stone window background used for the screen borders.</summary>
+    public const string StoneBak = "STONEBAK.ICN";
+
+    /// <summary>
+    /// <c>ICN::STONEBAK_EVIL</c> (game_assets.cpp:4619-4627): not an archive entry but generated
+    /// from <c>STONEBAK</c> with the <c>GOOD_TO_EVIL_INTERFACE</c> palette by <see cref="IcnAssets"/>.
+    /// </summary>
+    public const string StoneBakEvil = "STONEBAK_EVIL";
+
+    /// <summary>Generated empty button templates (game_assets.cpp:4881-5010), see <see cref="IcnAssets"/>.</summary>
+    public const string EmptyGoodButton = "EMPTY_GOOD_BUTTON";
+    public const string EmptyEvilButton = "EMPTY_EVIL_BUTTON";
+    public const string EmptyPolButton = "EMPTY_POL_BUTTON";
+    public const string EmptyGuildwellButton = "EMPTY_GUILDWELL_BUTTON";
+
+    /// <summary><c>ICN::EMPTY_VERTICAL_GOOD_BUTTON</c> (icn.h:1009), used by the vertical campaign
+    /// buttons; defined as a name so the button helper table can name it.</summary>
+    public const string EmptyVerticalGoodButton = "EMPTY_VERTICAL_GOOD_BUTTON";
+
+    /// <summary><c>ICN::EMPTY_MAP_SELECT_BUTTON</c> (icn.h:1010), the map-select empty button.</summary>
+    public const string EmptyMapSelectButton = "EMPTY_MAP_SELECT_BUTTON";
+
+    /// <summary><c>ICN::FONT</c> — the normal bitmap font.</summary>
+    public const string Font = "FONT.ICN";
+
+    /// <summary><c>ICN::SMALFONT</c> — the small bitmap font.</summary>
+    public const string SmaLfont = "SMALFONT.ICN";
+
+    /// <summary><c>ICN::YELLOW_FONT</c> (game_assets.cpp:2560) — <c>FONT</c> recoloured with the yellow table.</summary>
+    public const string YellowFont = "YELLOW_FONT";
+
+    /// <summary><c>ICN::YELLOW_SMALLFONT</c> (game_assets.cpp:2564) — <c>SMALFONT</c> recoloured yellow.</summary>
+    public const string YellowSmallFont = "YELLOW_SMALLFONT";
+
+    /// <summary><c>ICN::GRAY_FONT</c> (game_assets.cpp:2566) — <c>FONT</c> recoloured with the gray table.</summary>
+    public const string GrayFont = "GRAY_FONT";
+
+    /// <summary><c>ICN::GRAY_SMALL_FONT</c> (game_assets.cpp:2569) — <c>SMALFONT</c> recoloured gray.</summary>
+    public const string GraySmallFont = "GRAY_SMALLFONT";
+
+    /// <summary><c>ICN::GOLDEN_GRADIENT_FONT</c> (game_assets.cpp:2572) — gradient face of <c>FONT</c>.</summary>
+    public const string GoldenGradientFont = "GOLDEN_GRADIENT_FONT";
+
+    /// <summary><c>ICN::SILVER_GRADIENT_FONT</c> (game_assets.cpp:2578) — gradient face of <c>FONT</c>.</summary>
+    public const string SilverGradientFont = "SILVER_GRADIENT_FONT";
+
+    /// <summary><c>ICN::WHITE_LARGE_FONT</c> (game_assets.cpp:3054) — <c>FONT</c> scaled by 2.</summary>
+    public const string WhiteLargeFont = "WHITE_LARGE_FONT";
+
+    /// <summary><c>ICN::GOLDEN_GRADIENT_LARGE_FONT</c> (game_assets.cpp:2575).</summary>
+    public const string GoldenGradientLargeFont = "GOLDEN_GRADIENT_LARGE_FONT";
+
+    /// <summary><c>ICN::SILVER_GRADIENT_LARGE_FONT</c> (game_assets.cpp:2581).</summary>
+    public const string SilverGradientLargeFont = "SILVER_GRADIENT_LARGE_FONT";
+
+    /// <summary><c>ICN::EDITOR</c> — the editor main-menu background.</summary>
+    public const string Editor = "EDITOR.ICN";
+
+    /// <summary><c>ICN::SURDRBKG</c> (icn.h:649, icn.cpp:170) — the good window horizontal border.</summary>
+    public const string Surdrbkg = "SURDRBKG.ICN";
+
+    /// <summary><c>ICN::SURDRBKE</c> (icn.h:650) — the evil window horizontal border.</summary>
+    public const string Surdrbke = "SURDRBKE.ICN";
+
+    /// <summary><c>ICN::WINLOSE</c> (icn.h:216) — the good window vertical border and corners.</summary>
+    public const string Winlose = "WINLOSE.ICN";
+
+    /// <summary><c>ICN::WINLOSEE</c> (icn.h:216) — the evil window vertical border and corners.</summary>
+    public const string Winlosee = "WINLOSEE.ICN";
+
+    /// <summary><c>ICN::BUYBUILD</c> / <c>ICN::BUYBUILE</c> (icn.cpp:57) — the FrameBox artwork.</summary>
+    public const string BuyBuild = "BUYBUILD.ICN";
+    public const string BuyBuildEvil = "BUYBUILE.ICN";
+
+    /// <summary><c>ICN::ADVBORD</c> / <c>ICN::ADVBORDE</c> (icn.cpp:47) — the scrollbar background.</summary>
+    public const string AdvBord = "ADVBORD.ICN";
+    public const string AdvBorde = "ADVBORDE.ICN";
+
+    /// <summary><c>ICN::REDBACK</c> (icn.cpp:160) — the dialog gem corner art.</summary>
+    public const string RedBack = "REDBACK.ICN";
+
+    /// <summary><c>ICN::EVIL_DIALOG_PLAIN_CORNERS</c> (icn.h) — the evil dialog corner pieces.</summary>
+    public const string EvilDialogPlainCorners = "EVIL_DIALOG_PLAIN_CORNERS.ICN";
+
+    /// <summary><c>ICN::CPANEL</c> / <c>ICN::CPANELE</c> (icn.cpp:82) — the small CANCEL buttons.</summary>
+    public const string CPanel = "CPANEL.ICN";
+    public const string CPanelEvil = "CPANELE.ICN";
+
+    /// <summary><c>ICN::SPANBTN</c> / <c>ICN::SPANBTNE</c> (icn.cpp:166) — the small OKAY buttons.</summary>
+    public const string SpBtn = "SPANBTN.ICN";
+    public const string SpBtnEvil = "SPANBTNE.ICN";
+
+    /// <summary><c>ICN::SYSTEM</c> / <c>ICN::SYSTEME</c> — the uniform OKAY/CANCEL and YES/NO buttons.</summary>
+    public const string System = "SYSTEM.ICN";
+    public const string SystemEvil = "SYSTEME.ICN";
+
+    /// <summary><c>ICN::X_CMPBTN</c> — the PoL empty button source.</summary>
+    public const string XCmpBtn = "X_CMPBTN.ICN";
+
+    /// <summary><c>ICN::BUTTON_SMALL_YES_GOOD/EVIL</c> / <c>BUTTON_SMALL_NO_GOOD/EVIL</c>
+    /// (game_assets.cpp:1143-1181) — generated text buttons of the YES/NO dialog.</summary>
+    public const string ButtonSmallYesGood = "BUTTON_SMALL_YES_GOOD";
+    public const string ButtonSmallYesEvil = "BUTTON_SMALL_YES_EVIL";
+    public const string ButtonSmallNoGood = "BUTTON_SMALL_NO_GOOD";
+    public const string ButtonSmallNoEvil = "BUTTON_SMALL_NO_EVIL";
+
+    /// <summary><c>ICN::BUTTON_SMALL_OKAY_GOOD/EVIL</c> / <c>BUTTON_SMALL_CANCEL_GOOD/EVIL</c>
+    /// (game_assets.cpp:1022-1062) — generated text buttons of the OK/CANCEL dialog.</summary>
+    public const string ButtonSmallOkayGood = "BUTTON_SMALL_OKAY_GOOD";
+    public const string ButtonSmallOkayEvil = "BUTTON_SMALL_OKAY_EVIL";
+    public const string ButtonSmallCancelGood = "BUTTON_SMALL_CANCEL_GOOD";
+    public const string ButtonSmallCancelEvil = "BUTTON_SMALL_CANCEL_EVIL";
+
+    /// <summary><c>ICN::UNIFORM_GOOD_OKAY_BUTTON/EVIL</c> / <c>UNIFORM_GOOD_CANCEL_BUTTON/EVIL</c>
+    /// (game_assets.cpp:1314-1347) — generated text buttons on the uniform dialog background.</summary>
+    public const string UniformGoodOkayButton = "UNIFORM_GOOD_OKAY_BUTTON";
+    public const string UniformEvilOkayButton = "UNIFORM_EVIL_OKAY_BUTTON";
+    public const string UniformGoodCancelButton = "UNIFORM_GOOD_CANCEL_BUTTON";
+    public const string UniformEvilCancelButton = "UNIFORM_EVIL_CANCEL_BUTTON";
+
+    /// <summary><c>ICN::UNIFORMBAK_GOOD/EVIL</c> (game_assets.cpp:4659-4671) — the uniform button background.</summary>
+    public const string UniformBakGood = "UNIFORMBAK_GOOD";
+    public const string UniformBakEvil = "UNIFORMBAK_EVIL";
+
+    /// <summary><c>ICN::X_TRACK1</c> — presence marks the expansion (Price of Loyalty) resources.</summary>
+    public const string XTrack1 = "X_TRACK1.ICN";
+
+    /// <summary><c>ICN::WELLXTRA</c> — the guildwell empty button source.</summary>
+    public const string WellXtra = "WELLXTRA.ICN";
+
+    /// <summary><c>ICN::SPANEL</c> (icn.cpp:166) - the settings panel icons (audio, interface type, cursor, language, text support).</summary>
+    public const string Spanel = "SPANEL.ICN";
+
+    /// <summary><c>ICN::CSPANEL</c> (icn.cpp:83) - the colour variant of the settings panel icons.</summary>
+    public const string CSpanel = "CSPANEL.ICN";
+
+    /// <summary><c>ICN::ESPANBKG</c> (icn.cpp:93) - the source of <c>EMPTY_OPTION_ICON_BACKGROUND</c> (game_assets.cpp:5202-5212).</summary>
+    public const string ESpanBkg = "ESPANBKG.ICN";
+
+    /// <summary>
+    /// <c>ICN::EMPTY_OPTION_ICON_BACKGROUND</c> / <c>ICN::GAME_OPTION_ICON</c> (game_assets.cpp:5202-5266):
+    /// generated from <c>ESPANBKG</c> frame 0 and the H2D icons, see <see cref="IcnAssets"/>.
+    /// </summary>
+    public const string EmptyOptionIconBackground = "EMPTY_OPTION_ICON_BACKGROUND";
+    public const string GameOptionIcon = "GAME_OPTION_ICON";
+
+    /// <summary><c>ICN::SCROLL</c> / <c>ICN::SCROLLE</c> (icn.cpp:163) - the list scrollbar.</summary>
+    public const string Scroll = "SCROLL.ICN";
+    public const string ScrollEvil = "SCROLLE.ICN";
+
+    /// <summary><c>ICN::MONS32</c> (icn.cpp:129) - the creature sprites on the adventure map.</summary>
+    public const string MonS32 = "MONS32.ICN";
+
+    /// <summary><c>ICN::REQSBKG</c> (icn.h:604, icn.cpp:161) - the scenario selection dialog panel (frame 0) and its shadow (frame 1).</summary>
+    public const string ReqSbkg = "REQSBKG.ICN";
+
+    /// <summary><c>ICN::UNKNOWN</c> (icn.h:34, icn.cpp:47): the absent icon entry (<c>"UNKNOWN"</c>, no <c>.ICN</c> suffix in the reference table).</summary>
+    public const string Unknown = "UNKNOWN";
+
+    /// <summary><c>ICN::REQUESTS</c> (icn.h:606, icn.cpp:161) - the scenario list icons: scroll buttons 5..8, map size 9..18, player count 19..25, map size 26..29, victory 30..35, loss 36..39.</summary>
+    public const string Requests = "REQUESTS.ICN";
+
+    /// <summary><c>ICN::ESCROLL</c> (icn.h:263, icn.cpp:92) - the scenario list scrollbar (frame 3 slider, frame 4 up button fixed by processICN).</summary>
+    public const string EScroll = "ESCROLL.ICN";
+
+    /// <summary><c>ICN::ARTFX</c> (icn.h:49, icn.cpp:50) - the adventure map object sprites; frames 6 / 90 / 101 feed <c>MAP_TYPE_ICON</c>.</summary>
+    public const string ArtFx = "ARTFX.ICN";
+
+    /// <summary><c>ICN::ARTIFACT</c> (icn.h:50) - the large artifact icons; frame 83 feeds <c>ARTFX</c> frame 82 (game_assets.cpp:4327-4333).</summary>
+    public const string Artifact = "ARTIFACT.ICN";
+
+    /// <summary>
+    /// <c>ICN::MAP_TYPE_ICON</c> (icn.h:960): generated by processICN (game_assets.cpp:3799-3824) from
+    /// <c>ARTFX</c> frames 6 / 90 / 101 resized into 17x17 single-layer icons.
+    /// </summary>
+    public const string MapTypeIcon = "MAP_TYPE_ICON";
+
+    /// <summary>
+    /// <c>ICN::BUTTON_MAPSIZE_SMALL/MEDIUM/LARGE/XLARGE/ALL</c> (icn.h:1074-1078): generated by
+    /// generateDefaultImages (game_assets.cpp:774-843); the original resources use <c>REQUESTS</c>
+    /// frames 9..18, otherwise the S / M / L / X-L / ALL text buttons.
+    /// </summary>
+    public const string ButtonMapSizeSmall = "BUTTON_MAPSIZE_SMALL";
+    public const string ButtonMapSizeMedium = "BUTTON_MAPSIZE_MEDIUM";
+    public const string ButtonMapSizeLarge = "BUTTON_MAPSIZE_LARGE";
+    public const string ButtonMapSizeXLarge = "BUTTON_MAPSIZE_XLARGE";
+    public const string ButtonMapSizeAll = "BUTTON_MAPSIZE_ALL";
+}

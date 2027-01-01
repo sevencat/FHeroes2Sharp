@@ -1,8 +1,10 @@
 using FHeroes2.App.Graphics;
 using FHeroes2.App.Scenes;
 using FHeroes2.Assets;
+using FHeroes2.Assets.Icn;
 using FHeroes2.Assets.Localization;
 using FHeroes2.Core.Diagnostics;
+using FHeroes2.Core.Geometry;
 using FHeroes2.Core.Imaging;
 using FHeroes2.Core.Timing;
 using System.Diagnostics;
@@ -30,6 +32,9 @@ public sealed class GameHost : IDisposable
     private readonly GameText _text = new();
     private readonly string? _dataDirectory;
     private string _selectedLanguage = string.Empty;
+    private MainMenuScene? _mainMenu;
+    private Point _mouse = Point.Zero;
+    private bool _leftDown;
 
     private SdlPresenter? _presenter;
     private Palette _palette = new();
@@ -54,6 +59,11 @@ public sealed class GameHost : IDisposable
         _frame = new ScreenBuffer(ScreenBuffer.DefaultSize, _palette);
         _diagnostics = new DiagnosticsScene(_frame, options.Cursor);
         ApplyLanguage(options.Language ?? string.Empty);
+
+        if (options.Cursor is Point cursor)
+        {
+            _mouse = cursor;
+        }
     }
 
     /// <summary>Process exit code; non zero when SDL or the window could not be created.</summary>
@@ -78,6 +88,11 @@ public sealed class GameHost : IDisposable
             GameLog.Info(
                 $"Presentation ready: logical {ScreenBuffer.DefaultWidth}x{ScreenBuffer.DefaultHeight}, " +
                 $"x{_options.WindowScale} scale, palette mode {(_presenter.IsPaletteMode ? "yes" : "no")}.");
+
+            if (_options.Scene == SceneKind.MainMenu)
+            {
+                StartMainMenu();
+            }
 
             if (_options.SmokeFrames is int frames)
             {
@@ -126,8 +141,23 @@ public sealed class GameHost : IDisposable
             previousTicks = nowTicks;
 
             _timer.Tick(elapsedSeconds);
-            _diagnostics.Update(elapsedSeconds);
-            _diagnostics.Draw();
+
+            if (_mainMenu is not null)
+            {
+                if (_options.Cursor is null)
+                {
+                    // The reference polls the mouse position every frame (LocalEvent::HandleEvents).
+                    ReadMousePosition();
+                }
+
+                _mainMenu.UpdateMouse(_mouse, _leftDown);
+                _mainMenu.UpdateAnimation(_mouse);
+            }
+            else
+            {
+                _diagnostics.Update(elapsedSeconds);
+                _diagnostics.Draw();
+            }
 
             _presenter!.Present(_frame);
 
@@ -163,10 +193,126 @@ public sealed class GameHost : IDisposable
             {
                 ToggleLanguage();
             }
+            else if (_mainMenu is not null)
+            {
+                running = HandleMainMenuEvent(evt, running);
+            }
         }
 
         return running;
     }
+
+    private void StartMainMenu()
+    {
+        AssetBundle? bundle = TryOpenAssetBundle();
+        if (bundle is null)
+        {
+            GameLog.Error("The game data (heroes2.agg) was not found; the diagnostics scene stays active.");
+            return;
+        }
+
+        _mainMenu = new MainMenuScene(_frame, new IcnAssets(bundle), _text);
+        _mainMenu.DrawMainMenuScreen();
+        GameLog.Info("Main menu ready.");
+    }
+
+    private AssetBundle? TryOpenAssetBundle()
+    {
+        if (_dataDirectory is not null)
+        {
+            string candidate = Path.Combine(_dataDirectory, "Data", "Heroes2.agg");
+            string file = File.Exists(candidate) ? candidate : Path.Combine(_dataDirectory, "Heroes2.agg");
+            if (File.Exists(file))
+            {
+                return AssetBundle.Open(file);
+            }
+        }
+
+        return AssetBundle.Open();
+    }
+
+    private void ReadMousePosition()
+    {
+        // SDL_GetMouseState reports window coordinates; the logical size is set with
+        // SDL_RenderSetLogicalSize so the values are already in logical pixels.
+        SDL.SDL_GetMouseState(out int x, out int y);
+        _mouse = new Point(x, y);
+    }
+
+    private bool HandleMainMenuEvent(SDL.SDL_Event evt, bool running)
+    {
+        if (evt.type == SDL.SDL_EventType.SDL_MOUSEMOTION)
+        {
+            if (_options.Cursor is null)
+            {
+                _mouse = new Point(evt.motion.x, evt.motion.y);
+            }
+        }
+        else if (evt.type == SDL.SDL_EventType.SDL_MOUSEBUTTONDOWN)
+        {
+            if (_options.Cursor is null)
+            {
+                _mouse = new Point(evt.button.x, evt.button.y);
+            }
+
+            if (evt.button.button == SDL.SDL_BUTTON_LEFT)
+            {
+                _leftDown = true;
+            }
+            else if (evt.button.button == SDL.SDL_BUTTON_RIGHT)
+            {
+                _mainMenu!.Click(_mouse, rightButton: true);
+                if (_mainMenu.HoverHelp is { } help)
+                {
+                    GameLog.Info($"[{help.Header}] {help.Body}");
+                }
+            }
+        }
+        else if (evt.type == SDL.SDL_EventType.SDL_MOUSEBUTTONUP)
+        {
+            if (evt.button.button == SDL.SDL_BUTTON_LEFT)
+            {
+                _leftDown = false;
+                if (_mainMenu!.Click(_mouse, rightButton: false) is var action && action != MenuAction.None)
+                {
+                    return HandleMenuAction(action);
+                }
+            }
+        }
+        else if (evt.type == SDL.SDL_EventType.SDL_KEYDOWN && evt.key.keysym.sym == SDL.SDL_Keycode.SDLK_ESCAPE)
+        {
+            // Escape is the DEFAULT_CANCEL hot key: it asks to quit (game_mainmenu.cpp:397).
+            running = false;
+        }
+        else if (evt.type == SDL.SDL_EventType.SDL_KEYDOWN)
+        {
+            MenuAction action = _mainMenu!.HotKey(KeyName(evt.key.keysym.sym));
+            if (action != MenuAction.None)
+            {
+                return HandleMenuAction(action);
+            }
+        }
+
+        return running;
+    }
+
+    private bool HandleMenuAction(MenuAction action)
+    {
+        GameLog.Info($"Main menu action: {action}");
+        return action != MenuAction.Quit;
+    }
+
+    private static string KeyName(SDL.SDL_Keycode key) => key switch
+    {
+        SDL.SDL_Keycode.SDLK_n => "N",
+        SDL.SDL_Keycode.SDLK_l => "L",
+        SDL.SDL_Keycode.SDLK_h => "H",
+        SDL.SDL_Keycode.SDLK_c => "C",
+        SDL.SDL_Keycode.SDLK_t => "T",
+        SDL.SDL_Keycode.SDLK_q => "Q",
+        SDL.SDL_Keycode.SDLK_ESCAPE => "Escape",
+        _ => string.Empty,
+    };
 
     /// <summary>
     /// Selects a language the way <c>Settings::setGameLanguage</c> does (settings.cpp:591-621):

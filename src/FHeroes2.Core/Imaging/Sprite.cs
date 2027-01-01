@@ -60,10 +60,19 @@ public sealed class Sprite
     public byte[]? Transform { get; private set; }
 
     /// <summary>Horizontal offset of the sprite anchor, as stored in the ICN header, <c>Sprite::_x</c> (image.h:179).</summary>
-    public int OffsetX { get; }
+    public int OffsetX { get; private set; }
 
     /// <summary>Vertical offset of the sprite anchor, as stored in the ICN header, <c>Sprite::_y</c> (image.h:180).</summary>
-    public int OffsetY { get; }
+    public int OffsetY { get; private set; }
+
+    /// <summary>
+    /// <c>Sprite::setPosition( x, y )</c> (image.h:176, image.cpp:659-663): moves the sprite anchor.
+    /// </summary>
+    public void SetPosition(int x, int y)
+    {
+        OffsetX = x;
+        OffsetY = y;
+    }
 
     public int Width => Image.Width;
 

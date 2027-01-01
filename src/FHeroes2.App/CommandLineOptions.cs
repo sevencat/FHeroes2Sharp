@@ -6,6 +6,9 @@ namespace FHeroes2.App;
 public enum SceneKind
 {
     Diagnostics,
+
+    /// <summary>The main menu (<c>Game::MainMenu</c>, game_mainmenu.cpp:247).</summary>
+    MainMenu,
 }
 
 /// <summary>Parsed command line of the desktop client.</summary>
@@ -68,7 +71,8 @@ public sealed class CommandLineOptions
                     options.Scene = scene switch
                     {
                         "diagnostics" => SceneKind.Diagnostics,
-                        _ => throw new ArgumentException($"'--scene' expects 'diagnostics', got '{scene}'."),
+                        "mainmenu" => SceneKind.MainMenu,
+                        _ => throw new ArgumentException($"'--scene' expects 'diagnostics' or 'mainmenu', got '{scene}'."),
                     };
                     break;
 
