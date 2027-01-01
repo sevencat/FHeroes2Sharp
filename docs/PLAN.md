@@ -84,7 +84,7 @@
 
 * 解决方案 `FHeroes2Sharp.slnx`：`FHeroes2.Core` / `FHeroes2.Assets` / `FHeroes2.Rendering` / `FHeroes2.Game` / `FHeroes2.UI` / `FHeroes2.App` + `tests/FHeroes2.*.Tests` + `tools/FHeroes2.AssetProbe`。
 * `Directory.Build.props`：`net10.0`、`Nullable=enable`、`TreatWarningsAsErrors`、AOT/裁剪分析器（`IsAotCompatible`）；`Directory.Packages.props`：SDL2 绑定与 `ref/fh2` 里的同名原生 DLL（`SDL2.dll` / `SDL2_image.dll` / `SDL2_mixer.dll`）、`Sevencat.GlyphRaster`、`xunit`。与 C++ 参考实现共用同一套 SDL2，避免 SDL2/SDL3 两套依赖。
-* 参考导出器：`tools/reference/fh2_reference.cpp` 链接 `ref/fheroes2-1.1.19/src/engine` 的 `agg_file.cpp` / `image.cpp` / `image_palette.cpp` / `image_tool.cpp` / `serialize.cpp` / `zzlib.cpp`，用 MSYS2 UCRT64 g++ 编译；`tools/scripts/BuildReferenceTool.ps1`、`CompareWithReference.ps1`（`-All` 走 958 条目 / 15,025 BMP）。
+* 参考导出器：`tools/reference/fh2_reference.cpp` 链接 `ref/fheroes2-1.1.19/src/engine` 的 `agg_file.cpp` / `image.cpp` / `image_color_conversion.cpp` / `image_palette.cpp` / `image_tool.cpp` / `logging.cpp` / `serialize.cpp` / `system.cpp` / `tools.cpp` / `zzlib.cpp`，用本机 **VS2026（MSVC 14.52）** 编译；`tools/scripts/BuildReferenceTool.ps1` 自动探测 MSVC 与 Windows SDK（不调用 `vcvars64.bat`，避免 `reg.exe` 被限制），SDL2 开发头/库取自 `tools-output/sdl2-devel`（SDL2-devel 2.30.9 VC 包），zlib 源码取自 `tools-output/zlib`（1.3.1）一并编译；脚本也保留 `-MsysRoot` 的 MSYS2 g++ 分支。`CompareWithReference.ps1` 默认在 `ref/fh2/Data` 找 `Heroes2.agg`（`-All` 走 958 条目 / 15,025 BMP）。
 * 像素基线与 `AssetProbe compare`（逐像素比对 + 差异图输出，退出码 3 = 有差异）。
 
 ### M1 图像栈

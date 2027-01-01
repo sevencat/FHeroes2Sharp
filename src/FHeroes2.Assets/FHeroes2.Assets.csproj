@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>FHeroes2.Assets</RootNamespace>
+    <AssemblyName>FHeroes2.Assets</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FHeroes2.Core\FHeroes2.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Sevencat.GlyphRaster" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FHeroes2.Assets.Tests" />
+    <InternalsVisibleTo Include="FHeroes2.Game.Tests" />
+    <InternalsVisibleTo Include="FHeroes2.AssetProbe" />
+  </ItemGroup>
+
+</Project>

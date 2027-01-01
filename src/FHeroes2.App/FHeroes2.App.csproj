@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>FHeroes2.App</RootNamespace>
+    <AssemblyName>FHeroes2Sharp</AssemblyName>
+    <RollForward>Major</RollForward>
+    <TieredPGO>true</TieredPGO>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+
+    <!-- Windows x64 only: the native SDL2 libraries copied next to the executable are the
+         Windows builds shipped with the C++ reference (ref/fh2). The identifier is kept out of the
+         output path so baseline scripts keep finding bin/Debug/net10.0/FHeroes2Sharp.exe. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+
+    <ApplicationIcon>..\..\assets\logo.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SDL2 managed bindings only. The native DLLs (SDL2.dll, SDL2_image.dll, SDL2_mixer.dll)
+         are copied from ref/fh2 below, the same binaries the C++ reference implementation uses. -->
+    <PackageReference Include="ppy.SDL2-CS" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FHeroes2.Core\FHeroes2.Core.csproj" />
+    <ProjectReference Include="..\FHeroes2.Assets\FHeroes2.Assets.csproj" />
+    <ProjectReference Include="..\FHeroes2.Rendering\FHeroes2.Rendering.csproj" />
+    <ProjectReference Include="..\FHeroes2.Game\FHeroes2.Game.csproj" />
+    <ProjectReference Include="..\FHeroes2.UI\FHeroes2.UI.csproj" />
+  </ItemGroup>
+
+  <!-- Native SDL2 libraries from the reference build directory. They are not redistributable
+       from the repository, so they are picked up from the local ref/fh2 checkout at build time. -->
+  <ItemGroup>
+    <None Include="..\..\ref\fh2\SDL2.dll" Link="SDL2.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\SDL2.dll')" />
+    <None Include="..\..\ref\fh2\SDL2_image.dll" Link="SDL2_image.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\SDL2_image.dll')" />
+    <None Include="..\..\ref\fh2\SDL2_mixer.dll" Link="SDL2_mixer.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\SDL2_mixer.dll')" />
+  </ItemGroup>
+
+  <!-- Bundled, redistributable fonts only (SIL OFL). Game assets are never copied. -->
+  <ItemGroup>
+    <None Include="..\..\assets\fonts\**\*.*" Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\logo.ico" LogicalName="logo.ico" />
+  </ItemGroup>
+
+</Project>

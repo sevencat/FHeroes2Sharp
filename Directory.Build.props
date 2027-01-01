@@ -1,0 +1,39 @@
+<Project>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>portable</DebugType>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!-- NativeAOT / trimming readiness: not a supported publishing target yet, but the analyzers run
+       so new code stays reflection free and the eventual switch stays cheap. Test projects are
+       excluded. -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+
+  <!-- Method names with underscores are used by xunit test display names. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);CA1707;CA1720;CA5394</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Product>FHeroes2Sharp</Product>
+    <Company>FHeroes2Sharp contributors</Company>
+    <Copyright>Copyright (C) 2026 FHeroes2Sharp contributors (GPLv2, derived from fheroes2)</Copyright>
+    <VersionPrefix>0.1.0</VersionPrefix>
+  </PropertyGroup>
+
+</Project>

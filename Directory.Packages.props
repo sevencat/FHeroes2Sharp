@@ -1,0 +1,27 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SDL2 bindings (SDL2#). The native libraries are the ones shipped with the C++ reference
+         build (ref/fh2/SDL2.dll, SDL2_image.dll, SDL2_mixer.dll) and are copied next to the
+         executable from there; only the managed bindings come from NuGet. -->
+    <PackageVersion Include="ppy.SDL2-CS" Version="1.0.82" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Fonts: pure managed TrueType rasterizer with an embedded CJK face (WenQuanYi Micro Hei).
+         No native library, no system font lookup, AOT safe; backs TrueTypeGlyphSource. -->
+    <PackageVersion Include="Sevencat.GlyphRaster" Version="0.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Testing -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+</Project>
