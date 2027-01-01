@@ -15,6 +15,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- M2.3: zh_CN catalog compiled at build time from translations/zh_CN.po into translations/zh_CN.mo. -->
+    <None Include="..\..\translations\zh_CN.po" Link="translations\zh_CN.po" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\translations\zh_CN.mo" Link="translations\zh_CN.mo" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\translations\zh_CN.mo')" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="FHeroes2.Assets.Tests" />
     <InternalsVisibleTo Include="FHeroes2.Game.Tests" />
     <InternalsVisibleTo Include="FHeroes2.AssetProbe" />

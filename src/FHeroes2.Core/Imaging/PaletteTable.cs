@@ -10,7 +10,8 @@ namespace FHeroes2.Core.Imaging;
 /// <remarks>
 /// <para>
 /// The tables are the ones <c>fheroes2</c> keeps in <c>src/engine/pal.cpp</c>
-/// (<c>PAL::GetPalette</c>). They are what makes text yellow or gray - the bitmap font is
+/// (<c>PAL::GetPalette</c>, line 210; the individual tables are the literals at lines 31-163 and the
+/// switch cases at lines 213-282). They are what makes text yellow or gray - the bitmap font is
 /// always the same <c>FONT.ICN</c> sprite table, only the palette changes - and they
 /// produce disabled buttons, the petrified unit colour, the red Blood Lust flash, the
 /// purple random object variants and the Evil interface out of the Good one.
@@ -93,7 +94,7 @@ public static class PaletteTable
     /// </summary>
     public static ReadOnlySpan<byte> All => Data;
 
-    /// <summary>Returns the table of <paramref name="id"/>.</summary>
+    /// <summary>Returns the table of <paramref name="id"/>, the counterpart of <c>PAL::GetPalette</c> (pal.cpp:210).</summary>
     public static ReadOnlySpan<byte> Get(PaletteId id)
     {
         if ((uint) id >= Count)
@@ -104,18 +105,24 @@ public static class PaletteTable
         return Data.AsSpan((int) id * Size, Size);
     }
 
-    /// <summary>Converts <paramref name="color"/> with the table of <paramref name="id"/>.</summary>
+    /// <summary>
+    /// Converts <paramref name="color"/> with the table of <paramref name="id"/>: the reference
+    /// indexes the returned table directly, <c>PAL::GetPalette( id )[color]</c> (pal.cpp:210).
+    /// </summary>
     public static byte Apply(PaletteId id, byte color) => Get(id)[color];
 
     /// <summary>
-    /// Returns <c>first</c> followed by <c>second</c> (<c>PAL::CombinePalettes</c>): the result
-    /// maps an index through <paramref name="first"/> and then through
+    /// Returns <c>first</c> followed by <c>second</c> (<c>PAL::CombinePalettes</c>, pal.cpp:291):
+    /// the result maps an index through <paramref name="first"/> and then through
     /// <paramref name="second"/>, which is how a disabled icon becomes both gray and dark.
     /// </summary>
     public static byte[] Combine(PaletteId first, PaletteId second) =>
         Combine(Get(first), Get(second));
 
-    /// <summary>Combines two raw tables, see <see cref="Combine(PaletteId, PaletteId)"/>.</summary>
+    /// <summary>
+    /// Combines two raw tables, see <see cref="Combine(PaletteId, PaletteId)"/>; the loop is
+    /// <c>PAL::CombinePalettes</c> at pal.cpp:291-305.
+    /// </summary>
     /// <exception cref="ArgumentException">A table is not <see cref="Size"/> bytes long.</exception>
     public static byte[] Combine(ReadOnlySpan<byte> first, ReadOnlySpan<byte> second)
     {

@@ -14,7 +14,8 @@ namespace FHeroes2.Core.Imaging;
 /// </para>
 /// <para>
 /// The data is a verbatim copy of the <c>transformTable</c> array from fheroes2
-/// <c>src/engine/image.cpp</c>. Tables 0 and 1 are zero placeholders that no code references,
+/// <c>src/engine/image.cpp</c>, line 43 (<c>const uint8_t transformTable[fheroes2::paletteSize * 16]</c>).
+/// Tables 0 and 1 are zero placeholders that no code references,
 /// tables 2 to 5 are the shadow ramp (2 being the strongest, see <c>image.h</c>), tables 6 to 9
 /// are the lightening ramp used by spell effects and table 15 maps the cycling color ranges
 /// onto their static duplicates so that an image can be drawn without color cycling.
@@ -94,7 +95,10 @@ public static class PaletteTransformTable
 
     private static readonly byte[] Data = Convert.FromBase64String(EncodedData);
 
-    /// <summary>All <see cref="TransformCount"/> tables, each one <see cref="TransformSize"/> bytes long.</summary>
+    /// <summary>
+    /// All <see cref="TransformCount"/> tables, each one <see cref="TransformSize"/> bytes long;
+    /// data of <c>transformTable</c> (image.cpp:43).
+    /// </summary>
     public static ReadOnlySpan<byte> All => Data;
 
     /// <summary>Returns the table for <paramref name="transformId"/>.</summary>

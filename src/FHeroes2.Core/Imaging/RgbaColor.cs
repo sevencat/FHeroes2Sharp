@@ -4,6 +4,11 @@ namespace FHeroes2.Core.Imaging;
 /// Straight (non-premultiplied) 8 bit per channel color.
 /// The game keeps its own type so that decoding stays independent from the renderer.
 /// </summary>
+/// <remarks>
+/// Counterpart of <c>fheroes2::RGB</c> in <c>src/engine/image_palette.h:32</c>; the packing
+/// helpers mirror <c>getBGRA</c>/<c>getRGBA</c>/<c>getBGRX</c>/<c>getRGBX</c> of that struct
+/// (image_palette.h:45-62).
+/// </remarks>
 public readonly record struct RgbaColor(byte R, byte G, byte B, byte A = 255)
 {
     public static readonly RgbaColor Transparent = new(0, 0, 0, 0);

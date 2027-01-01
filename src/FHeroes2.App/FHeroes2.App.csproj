@@ -17,6 +17,10 @@
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 
     <ApplicationIcon>..\..\assets\logo.ico</ApplicationIcon>
+
+    <!-- SDL2-CS exposes the fixed size texture format arrays of SDL_RendererInfo as a fixed
+         buffer, which requires an unsafe context. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -48,6 +52,12 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\assets\logo.ico" LogicalName="logo.ico" />
+  </ItemGroup>
+
+  <!-- M2.3: compiled translation catalogs (translations/zh_CN.mo next to the executable, searched
+       as &lt;root&gt;\translations\&lt;lang&gt;.mo). -->
+  <ItemGroup>
+    <None Include="..\..\translations\*.mo" Link="translations\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\translations')" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,245 @@
+# Simplified Chinese translation of fheroes2 (FHeroes2Sharp port)
+# Copyright (C) 2026 fheroes2 team
+# This file is distributed under the same license as the fheroes2 package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: fheroes2 1.1.19 (FHeroes2Sharp)\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-06-10 08:09+0000\n"
+"PO-Revision-Date: 2026-12-31 00:00+0000\n"
+"Last-Translator: fheroes2 team\n"
+"Language-Team: fheroes2 team\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8; format=flowed\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# game_mainmenu.cpp: "Greetings!", "New Game", ...
+msgid "Welcome to Heroes of Might and Magic II powered by fheroes2 engine!"
+msgstr ""
+"欢迎来到由 fheroes2 引擎驱动的《魔法门之英雄无敌 II》！"
+
+msgid ""
+"\n\nBefore starting the game, please select a game resolution."
+msgstr ""
+"\n\n在开始游戏之前，请选择游戏分辨率。"
+
+msgid "Greetings!"
+msgstr "欢迎！"
+
+msgid "New Game"
+msgstr "新游戏"
+
+msgid "Start a single or multi-player game."
+msgstr "开始单人游戏或多人游戏。"
+
+msgid "Load Game"
+msgstr "载入游戏"
+
+msgid "Load a previously saved game."
+msgstr "载入以前保存的游戏。"
+
+msgid "High Scores"
+msgstr "高分榜"
+
+msgid "View the high scores screen."
+msgstr "查看高分榜画面。"
+
+msgid "Credits"
+msgstr "制作人员"
+
+msgid "View the credits screen."
+msgstr "查看制作人员名单。"
+
+msgid "Editor"
+msgstr "地图编辑器"
+
+msgid "Create new or modify existing maps."
+msgstr "创建新地图或修改现有地图。"
+
+msgid "Game Settings"
+msgstr "游戏设置"
+
+msgid "Change language, resolution and settings of the game."
+msgstr "更改游戏的语言、分辨率和其他设置。"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Quit Heroes of Might and Magic II and return to the operating system."
+msgstr "退出《魔法门之英雄无敌 II》并返回操作系统。"
+
+# dialog_game_settings.cpp
+msgid "Select Game Language"
+msgstr "选择游戏语言"
+
+msgid "Change the language of the game."
+msgstr "更改游戏的语言。"
+
+msgid "Graphics"
+msgstr "图像"
+
+msgid "Change the graphics settings of the game."
+msgstr "更改游戏的图像设置。"
+
+msgid "Audio"
+msgstr "声音"
+
+msgid "Change the audio settings of the game."
+msgstr "更改游戏的声音设置。"
+
+msgid "Hot Keys"
+msgstr "快捷键"
+
+msgid "Check and configure all the hot keys present in the game."
+msgstr "查看并配置游戏中的全部快捷键。"
+
+msgid "Mouse Cursor"
+msgstr "鼠标指针"
+
+msgid "Toggle colored cursor on or off. This is only an aesthetic choice."
+msgstr "开关彩色鼠标指针。这只是一个外观选项。"
+
+msgid "Interface Type"
+msgstr "界面类型"
+
+msgid "Toggle the type of interface you want to use."
+msgstr "切换你想使用的界面类型。"
+
+msgid "Text Support"
+msgstr "文本辅助"
+
+msgid "Toggle text support mode to output extra information about windows and events in the game."
+msgstr "切换文本辅助模式，输出游戏中窗口和事件的附加信息。"
+
+msgid "Okay"
+msgstr "确定"
+
+msgid "Exit this menu."
+msgstr "退出此菜单。"
+
+# dialog_language_selection.cpp
+msgid "Select Language:"
+msgstr "选择语言："
+
+msgid "Select Game Language:"
+msgstr "选择游戏语言："
+
+msgid "Click to choose the selected language."
+msgstr "点击以选择所选语言。"
+
+msgid "Exit this menu without doing anything."
+msgstr "退出此菜单，不做任何更改。"
+
+# dialog_resolution.cpp
+msgid "Select Game Resolution:"
+msgstr "选择游戏分辨率："
+
+msgid "Select this game resolution."
+msgstr "选择此游戏分辨率。"
+
+msgid "Click to apply the selected resolution."
+msgstr "点击以应用所选分辨率。"
+
+msgid "Cancel"
+msgstr "取消"
+
+# dialog_hotkeys.cpp
+msgid "Hot Keys:"
+msgstr "快捷键："
+
+msgid "Category: "
+msgstr "类别："
+
+msgid "Hotkey: "
+msgstr "快捷键："
+
+msgid "Event: "
+msgstr "事件："
+
+msgid "Click here to select:/n"
+msgstr "点击此处选择：\n"
+
+msgid "Select hotkeys category"
+msgstr "选择快捷键类别"
+
+msgid "hotkeys|All Categories"
+msgstr "全部类别"
+
+msgid "hotkey|output all text"
+msgstr "输出全部文本"
+
+msgid "hotkey|quick save"
+msgstr "快速保存"
+
+# ui_language.cpp
+msgid "Belarusian"
+msgstr "白俄罗斯语"
+
+msgid "Bulgarian"
+msgstr "保加利亚语"
+
+msgid "Czech"
+msgstr "捷克语"
+
+msgid "Danish"
+msgstr "丹麦语"
+
+msgid "Dutch"
+msgstr "荷兰语"
+
+msgid "English"
+msgstr "英语"
+
+msgid "Esperanto"
+msgstr "世界语"
+
+msgid "French"
+msgstr "法语"
+
+msgid "German"
+msgstr "德语"
+
+msgid "Greek"
+msgstr "希腊语"
+
+msgid "Hungarian"
+msgstr "匈牙利语"
+
+msgid "Italian"
+msgstr "意大利语"
+
+msgid "Norwegian"
+msgstr "挪威语"
+
+msgid "Polish"
+msgstr "波兰语"
+
+msgid "Portuguese"
+msgstr "葡萄牙语"
+
+msgid "Romanian"
+msgstr "罗马尼亚语"
+
+msgid "Russian"
+msgstr "俄语"
+
+msgid "Slovak"
+msgstr "斯洛伐克语"
+
+msgid "Spanish"
+msgstr "西班牙语"
+
+msgid "Swedish"
+msgstr "瑞典语"
+
+msgid "Turkish"
+msgstr "土耳其语"
+
+msgid "Ukrainian"
+msgstr "乌克兰语"
+
+msgid "Vietnamese"
+msgstr "越南语"

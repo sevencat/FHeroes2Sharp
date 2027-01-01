@@ -5,11 +5,17 @@ namespace FHeroes2.Core.Imaging;
 /// (<c>src/engine/pal.h</c>). The numeric values match the C++ enum.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Source: fheroes2 <c>src/engine/pal.h</c>, <c>enum class PaletteType</c> at line 28
+/// (<c>STANDARD</c> through <c>BLUISH</c> map to <see cref="Standard"/> through <see cref="Bluish"/>).
+/// </para>
+/// <para>
 /// A table converts one palette index into another, so it changes the colours of an indexed
 /// image while keeping its pixels. <see cref="PaletteTable"/> holds the data; the image
 /// operations that apply a table arrive with the image stack (M1.6).
 /// <c>PAL::PaletteType::CUSTOM</c> is left out: it marks a palette passed by the caller, which is
 /// simply a table of your own.
+/// </para>
 /// </remarks>
 public enum PaletteId
 {
