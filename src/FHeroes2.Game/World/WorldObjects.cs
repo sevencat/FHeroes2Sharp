@@ -174,8 +174,22 @@ public sealed class CapturedObject
     /// </summary>
     public int GuardiansMonsterId;
 
+    /// <summary>The guardians troop count (<c>guardians.GetCount()</c>, world.h:120).</summary>
+    public uint GuardiansCount;
+
     /// <summary><c>CapturedObject::GetTroop().GetID()</c> placeholder until M5.</summary>
     public int GetTroopMonsterId() => GuardiansMonsterId;
+
+    /// <summary><c>CapturedObject::GetTroop().GetCount()</c> placeholder until M5.</summary>
+    public uint GetTroopCount() => GuardiansCount;
+
+    /// <summary>Sets the guardians troop (the <c>guardians</c> Troop of world.h:120).</summary>
+    public void SetGuardians(int monsterId, uint count)
+    {
+        GuardiansMonsterId = monsterId;
+        GuardiansCount = count;
+        HasGuardians = monsterId != Monster.Unknown && count != 0;
+    }
 
     public PlayerColor GetColor() => Color;
 

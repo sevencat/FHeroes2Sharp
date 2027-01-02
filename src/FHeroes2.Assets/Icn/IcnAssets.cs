@@ -1,5 +1,6 @@
 using FHeroes2.Assets.Fonts;
 using FHeroes2.Assets.Localization;
+using FHeroes2.Assets.Til;
 using FHeroes2.Core.Imaging;
 
 namespace FHeroes2.Assets.Icn;
@@ -28,6 +29,7 @@ public sealed class IcnAssets
     private readonly AssetBundle _bundle;
     private readonly Dictionary<string, IcnSpriteFile?> _files = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<Sprite>?> _generated = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, TilFile?> _tilFiles = new(StringComparer.OrdinalIgnoreCase);
     private readonly Sprite _errorImage = new(1, 1);
     private SupportedLanguage _currentLanguage = SupportedLanguage.English;
     private SupportedLanguage? _resourceLanguage;
@@ -127,6 +129,28 @@ public sealed class IcnAssets
         }
 
         return sprite;
+    }
+
+    /// <summary>
+    /// <c>Assets::getTileImage( tilId, index, shapeId )</c> (game_assets.cpp:5950-5970): the
+    /// adventure map terrain tile. Only shape 0 (no flip) is needed by the Battle-Only terrain
+    /// preview, which calls it with <c>TIL::GROUND32</c>.
+    /// </summary>
+    public Sprite GetTileImage(string tilFileName, int index)
+    {
+        if (!_tilFiles.TryGetValue(tilFileName, out TilFile? til))
+        {
+            byte[] data = _bundle.GetDataFromAggFile(tilFileName);
+            til = data.Length > 0 ? TilFile.TryParse(data) : null;
+            _tilFiles[tilFileName] = til;
+        }
+
+        if (til is null || index < 0 || index >= til.Count)
+        {
+            return _errorImage;
+        }
+
+        return til.Images[index];
     }
 
     /// <summary><c>Assets::getImageCount( icnId )</c> (game_assets.cpp:5941-5948).</summary>
@@ -387,6 +411,69 @@ public sealed class IcnAssets
                 if (sprites.Count == 103 && H2D.H2DImages.ReadImage("steaming-scroll-artifact-small.image", out Sprite steamingScroll))
                 {
                     sprites.Add(steamingScroll);
+                }
+
+                result = sprites;
+            }
+        }
+        else if (string.Equals(icnFileName, IcnFiles.CellWinEvil, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:3310-3326 (processICN ICN::CELLWIN_EVIL): the first 19 CELLWIN frames
+            // recoloured with the GOOD_TO_EVIL_INTERFACE + GRAY combined palette.
+            result = BuildCellWinEvil();
+        }
+        else if (string.Equals(icnFileName, IcnFiles.StoneBakSmallPol, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:4629-4635 (processICN ICN::STONEBAK_SMALL_POL): 244x28 crop of
+            // X_CMPBKG frame 0 at (width - 272, height - 52).
+            Sprite original = GetImage(IcnFiles.XCmpBkg, 0);
+            if (original.Width > 0 && original.Height > 0)
+            {
+                Sprite cropped = ImageOps.Crop(original, original.Width - 272, original.Height - 52, 244, 28);
+                result = [cropped];
+            }
+        }
+        else if (string.Equals(icnFileName, IcnFiles.GoodCampaignButtons, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.EvilCampaignButtons, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:1772-1815 (processICN GOOD/EVIL_CAMPAIGN_BUTTONS).
+            result = BuildCampaignButtons(icnFileName);
+        }
+        else if (string.Equals(icnFileName, IcnFiles.PolCampaignButtons, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:1817-1866 (processICN POL_CAMPAIGN_BUTTONS).
+            result = BuildPolCampaignButtons();
+        }
+        else if (string.Equals(icnFileName, IcnFiles.ButtonResetGood, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.ButtonResetEvil, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.ButtonStartGood, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.ButtonStartEvil, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:1886-1909 (processICN BUTTON_RESET_*/BUTTON_START_*).
+            result = BuildResetOrStartButton(icnFileName);
+        }
+        else if (string.Equals(icnFileName, IcnFiles.ButtonSmallExitGood, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.ButtonSmallExitEvil, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:1181-1231 (processICN BUTTON_SMALL_EXIT_*).
+            result = BuildButtonSmallExit(icnFileName);
+        }
+        else if (string.Equals(icnFileName, IcnFiles.SwapWin, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:5198-5205 (processICN ICN::SWAPWIN): frame 0 has its transform layer disabled.
+            IcnSpriteFile? swapFile = GetFile(IcnFiles.SwapWin);
+            if (swapFile is not null)
+            {
+                List<Sprite> sprites = new(swapFile.Count);
+                for (int i = 0; i < swapFile.Count; ++i)
+                {
+                    Sprite sprite = swapFile.Sprites[i].Clone();
+                    if (i == 0)
+                    {
+                        sprite.DisableTransformLayer();
+                    }
+
+                    sprites.Add(sprite);
                 }
 
                 result = sprites;
@@ -1147,6 +1234,216 @@ public sealed class IcnAssets
 
         ButtonSpriteFactory.GetTextAdaptedSprite(this, out Sprite released, out Sprite pressed, text, emptyButton, background);
         return [released, pressed];
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for <c>ICN::CELLWIN_EVIL</c> (game_assets.cpp:3310-3326): the first 19
+    /// frames of <c>CELLWIN</c> recoloured with the combined GOOD_TO_EVIL_INTERFACE + GRAY table.
+    /// </summary>
+    private List<Sprite>? BuildCellWinEvil()
+    {
+        IcnSpriteFile? file = GetFile(IcnFiles.CellWin);
+        if (file is null || file.Count <= 18)
+        {
+            return null;
+        }
+
+        byte[] palette = PaletteTable.Combine(PaletteId.GoodToEvilInterface, PaletteId.Gray);
+        List<Sprite> sprites = new(19);
+        for (int i = 0; i < 19; ++i)
+        {
+            Sprite image = file.Sprites[i].Clone();
+            ImageOps.ApplyPalette(image, palette);
+            sprites.Add(image);
+        }
+
+        return sprites;
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for <c>GOOD_CAMPAIGN_BUTTONS</c> / <c>EVIL_CAMPAIGN_BUTTONS</c>
+    /// (game_assets.cpp:1772-1815). With the original resources the 8 first frames are cut from
+    /// <c>CAMPXTRG</c> / <c>CAMPXTRE</c> (shadows removed, corners transparent, background
+    /// transparent) and the DIFFICULTY pair is generated; otherwise the five text pairs come from
+    /// <see cref="CreateCampaignButtonSet"/>.
+    /// </summary>
+    private List<Sprite>? BuildCampaignButtons(string name)
+    {
+        bool isEvil = string.Equals(name, IcnFiles.EvilCampaignButtons, StringComparison.OrdinalIgnoreCase);
+        List<Sprite> sprites = [];
+        for (int i = 0; i < 10; ++i)
+        {
+            sprites.Add(new Sprite(0, 0));
+        }
+
+        string emptyButton = isEvil ? IcnFiles.EmptyEvilButton : IcnFiles.EmptyGoodButton;
+        string buttonBackground = isEvil ? IcnFiles.StoneBakEvil : IcnFiles.StoneBak;
+
+        if (UseOriginalResources())
+        {
+            string originalIcnId = isEvil ? IcnFiles.CampXtRe : IcnFiles.CampXtRg;
+
+            // The evil buttons' released state are 2 pixels wider (game_assets.cpp:1781-1782).
+            int offsetEvilX = isEvil ? 2 : 0;
+
+            // Remove embedded shadows so that we can generate shadows with our own code later.
+            for (int i = 0; i < 8; i += 2)
+            {
+                Sprite originalReleased = GetImage(originalIcnId, i);
+                Sprite released = sprites[i];
+                released.Resize(originalReleased.Width - 6 + offsetEvilX, originalReleased.Height - 8);
+                released.Reset();
+                ImageOps.Copy(originalReleased, 6 - offsetEvilX, 0, released, 0, 0, originalReleased.Width - 1, originalReleased.Height - 8);
+
+                Sprite originalPressed = GetImage(originalIcnId, i + 1);
+                Sprite pressed = sprites[i + 1];
+                pressed.Resize(originalPressed.Width, originalPressed.Height);
+                pressed.Reset();
+                ImageOps.Copy(originalPressed, 0, 1, pressed, 0, 1, originalPressed.Width - 1, originalPressed.Height);
+                SetButtonCornersTransparent(released);
+                ButtonSpriteFactory.MakeTransparentBackground(released, pressed, this, buttonBackground);
+            }
+
+            // Generate the DIFFICULTY button because it is not present in the original resources.
+            ButtonSpriteFactory.GetTextAdaptedSprite(this, out Sprite difficultyReleased, out Sprite difficultyPressed, "DIFFICULTY", emptyButton, buttonBackground);
+            sprites[8] = difficultyReleased;
+            sprites[9] = difficultyPressed;
+            return sprites;
+        }
+
+        CreateCampaignButtonSet(sprites, emptyButton, buttonBackground);
+        return sprites;
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for <c>POL_CAMPAIGN_BUTTONS</c> (game_assets.cpp:1817-1866). With the
+    /// original resources the 8 first frames are rebuilt from <c>X_CMPBTN</c> and the DIFFICULTY
+    /// pair is generated; otherwise the five text pairs come from
+    /// <see cref="CreateCampaignButtonSet"/>.
+    /// </summary>
+    private List<Sprite>? BuildPolCampaignButtons()
+    {
+        List<Sprite> sprites = [];
+        for (int i = 0; i < 10; ++i)
+        {
+            sprites.Add(new Sprite(0, 0));
+        }
+
+        if (UseOriginalResources())
+        {
+            for (int i = 0; i < 8; i += 2)
+            {
+                Sprite originalReleased = GetImage(IcnFiles.XCmpBtn, i);
+                Sprite released = sprites[i];
+                released.Resize(originalReleased.Width + 1, originalReleased.Height + 1);
+                released.Reset();
+                ImageOps.Copy(originalReleased, 0, 0, released, 1, 0, originalReleased.Width, originalReleased.Height);
+
+                Sprite originalPressed = GetImage(IcnFiles.XCmpBtn, i + 1);
+
+                // The released state is missing the darker borders of the pressed state.
+                ImageOps.Copy(originalPressed, 0, 0, released, 0, 1, 1, originalPressed.Height);
+                ImageOps.Copy(originalPressed, 0, 2, released, 0, originalPressed.Height - 1, 1, 2);
+                ImageOps.Copy(originalPressed, 1, originalPressed.Height - 1, released, 1, originalPressed.Height, originalPressed.Width, 1);
+                ImageOps.Copy(originalPressed, 0, 2, released, 1, originalPressed.Height, 1, 1);
+                ImageOps.Copy(originalReleased, 0, 2, released, 1, originalPressed.Height - 2, 1, 1);
+                ImageOps.Copy(originalReleased, 0, 2, released, 2, originalPressed.Height - 1, 1, 1);
+                ImageOps.Copy(originalReleased, 0, 2, released, 1, originalPressed.Height - 1, 1, 1);
+                ImageOps.Copy(originalReleased, 1, 2, released, 2, originalPressed.Height - 2, 1, 1);
+
+                // Pressed state.
+                Sprite pressed = sprites[i + 1];
+                pressed.Resize(originalPressed.Width + 1, originalPressed.Height + 1);
+                pressed.Reset();
+                ImageOps.Copy(originalPressed, 0, 0, pressed, 0, 1, originalPressed.Width, originalPressed.Height);
+
+                // The pressed state has an incomplete lower left corner.
+                ImageOps.Copy(originalPressed, 0, 2, pressed, 0, originalPressed.Height - 1, 1, 2);
+                ImageOps.Copy(originalPressed, 0, 2, pressed, 1, originalPressed.Height, 1, 1);
+                ImageOps.Copy(originalPressed, 1, 2, pressed, 1, originalPressed.Height - 1, 1, 1);
+                pressed.SetPosition(0, 0);
+
+                ButtonSpriteFactory.MakeTransparentBackground(released, pressed, this, IcnFiles.StoneBakSmallPol);
+            }
+
+            // Generate the DIFFICULTY button as it is not present in the original resources.
+            ButtonSpriteFactory.GetTextAdaptedSprite(this, out Sprite difficultyReleased, out Sprite difficultyPressed, "DIFFICULTY", IcnFiles.EmptyPolButton, IcnFiles.StoneBakSmallPol);
+            sprites[8] = difficultyReleased;
+            sprites[9] = difficultyPressed;
+            return sprites;
+        }
+
+        CreateCampaignButtonSet(sprites, IcnFiles.EmptyPolButton, IcnFiles.StoneBakSmallPol);
+        return sprites;
+    }
+
+    /// <summary><c>createCampaignButtonSet</c> (game_assets.cpp:544-574): the five campaign button text pairs.</summary>
+    private void CreateCampaignButtonSet(List<Sprite> sprites, string emptyButtonIcnFileName, string buttonBackgroundIcnFileName)
+    {
+        string[] untranslatedTexts = ["VIEW INTRO", "RESTART", "OKAY", "CANCEL", "DIFFICULTY"];
+        for (int i = 0; i < untranslatedTexts.Length; ++i)
+        {
+            int icnIndex = 2 * i;
+            ButtonSpriteFactory.GetTextAdaptedSprite(this, out Sprite released, out Sprite pressed, untranslatedTexts[i], emptyButtonIcnFileName, buttonBackgroundIcnFileName);
+            sprites[icnIndex] = released;
+            sprites[icnIndex + 1] = pressed;
+        }
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for <c>BUTTON_RESET_GOOD/EVIL</c> and <c>BUTTON_START_GOOD/EVIL</c>
+    /// (game_assets.cpp:1886-1909).
+    /// </summary>
+    private List<Sprite>? BuildResetOrStartButton(string name)
+    {
+        bool isEvil = string.Equals(name, IcnFiles.ButtonResetEvil, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, IcnFiles.ButtonStartEvil, StringComparison.OrdinalIgnoreCase);
+        bool isReset = string.Equals(name, IcnFiles.ButtonResetGood, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, IcnFiles.ButtonResetEvil, StringComparison.OrdinalIgnoreCase);
+
+        string emptyButton = isEvil ? IcnFiles.EmptyEvilButton : IcnFiles.EmptyGoodButton;
+        string buttonBackground = isEvil ? IcnFiles.StoneBakEvil : IcnFiles.StoneBak;
+        ButtonSpriteFactory.GetTextAdaptedSprite(this, out Sprite released, out Sprite pressed, isReset ? "RESET" : "START", emptyButton, buttonBackground);
+        return [released, pressed];
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for <c>BUTTON_SMALL_EXIT_GOOD/EVIL</c> (game_assets.cpp:1181-1231): with
+    /// the original resources the pair is cut from <c>VIEWARMY</c> / <c>VIEWARME</c> frames 3/4
+    /// (2 pixel left border and 1 pixel bottom shadow removed, corners transparent), otherwise the
+    /// EXIT text button.
+    /// </summary>
+    private List<Sprite>? BuildButtonSmallExit(string name)
+    {
+        bool isEvil = string.Equals(name, IcnFiles.ButtonSmallExitEvil, StringComparison.OrdinalIgnoreCase);
+
+        if (UseOriginalResources())
+        {
+            // /VIEWARMY frame 3/4 is copied as a two-layer sprite: the original has no transform layer.
+            string buttonIcnID = isEvil ? IcnFiles.ViewArmE : IcnFiles.ViewArmy;
+            Sprite originalReleased = GetImage(buttonIcnID, 3);
+            Sprite originalPressed = GetImage(buttonIcnID, 4);
+            int originalWidth = originalReleased.Width;
+            int originalHeight = originalReleased.Height;
+            Sprite released = new(0, 0);
+            released.Resize(originalWidth - 2, originalHeight - 1);
+            Sprite pressed = new(0, 0);
+            pressed.Resize(originalWidth - 2, originalHeight - 1);
+            ImageOps.Copy(originalReleased, 2, 0, released, 0, 0, originalWidth - 2, originalHeight - 1);
+            ImageOps.Copy(originalPressed, 2, 0, pressed, 0, 0, originalWidth - 2, originalHeight - 1);
+            SetButtonCornersTransparent(released);
+            SetButtonCornersTransparent(pressed);
+            return [released, pressed];
+        }
+
+        ButtonSpriteFactory.GetTextAdaptedSprite(
+            this,
+            out Sprite textReleased,
+            out Sprite textPressed,
+            "EXIT",
+            isEvil ? IcnFiles.EmptyEvilButton : IcnFiles.EmptyGoodButton,
+            isEvil ? IcnFiles.StoneBakEvil : IcnFiles.StoneBak);
+        return [textReleased, textPressed];
     }
 
     /// <summary><c>getButtonFillingColor</c> (game_assets.cpp:525-531).</summary>

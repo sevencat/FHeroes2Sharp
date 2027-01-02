@@ -106,6 +106,9 @@ public sealed class WorldLifecycleTests
         {
             World world = World.Get();
             world.GenerateUninitializedMap(4);
+            // A grass map so ComputeStaticAnalysis (world_regions.cpp:178) finds land tiles
+            // (the uninitialized terrain index 0 is water).
+            world.SetUniformTerrain(Ground.GRASS);
             world.GetTile(3).MainObjectPart = new ObjectPart(ObjectLayerType.ObjectLayer, 500, Mp2ObjectIcnType.ObjnGras, 0);
             world.GetTile(3).PushGroundObjectPart(new ObjectPart(ObjectLayerType.BackgroundLayer, 600, Mp2ObjectIcnType.ObjnGras, 1));
             world.GetTile(3).PushTopObjectPart(new ObjectPart(ObjectLayerType.ObjectLayer, 50, Mp2ObjectIcnType.ObjnGras, 2));
@@ -141,6 +144,7 @@ public sealed class WorldLifecycleTests
         {
             World world = World.Get();
             world.GenerateUninitializedMap(4);
+            world.SetUniformTerrain(Ground.GRASS);
             world.GetTile(2).SetMainObjectType(Mp2ObjectType.EyeOfMagi);
             world.GetTile(9).SetMainObjectType(Mp2ObjectType.EyeOfMagi);
 

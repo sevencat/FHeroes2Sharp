@@ -1,3 +1,5 @@
+using FHeroes2.Assets.Localization;
+
 namespace FHeroes2.Game;
 
 /// <summary>
@@ -15,6 +17,23 @@ public static class Resource
     public const int GEMS = 0x20;
     public const int GOLD = 0x40;
     public const int ALL = WOOD | MERCURY | ORE | SULFUR | CRYSTAL | GEMS | GOLD;
+
+    /// <summary><c>Resource::String( const int resourceType )</c> (resource.cpp:335-359).</summary>
+    public static string String(int resourceType, GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return resourceType switch
+        {
+            WOOD => text.GetText("Wood"),
+            MERCURY => text.GetText("Mercury"),
+            ORE => text.GetText("Ore"),
+            SULFUR => text.GetText("Sulfur"),
+            CRYSTAL => text.GetText("Crystal"),
+            GEMS => text.GetText("Gems"),
+            GOLD => text.GetText("Gold"),
+            _ => "Unknown",
+        };
+    }
 
     /// <summary><c>Resource::Rand( const bool includeGold )</c> (resource.cpp:90-114).</summary>
     public static int Rand(bool includeGold)

@@ -564,7 +564,42 @@ function Build-ObjectInfoDump {
     }
 }
 
+function Build-MonsterInfoDump {
+    $monsterInfoOutput = Join-Path $outputDirectory 'fh2_monster_info_dump.exe'
+    $monsterInfoBuildDirectory = Join-Path $buildDirectory 'monsterinfo'
+    New-Item -ItemType Directory -Force -Path $monsterInfoBuildDirectory | Out-Null
+    $monsterInfoResponse = Join-Path $monsterInfoBuildDirectory 'fh2_monster_info_dump.rsp'
+    $monsterInfoSource = Join-Path (Join-Path $Fheroes2Source 'src/fheroes2/monster') 'monster_info.cpp'
+    $monsterInfoArguments = @(
+        '/nologo'
+        '/std:c++17'
+        '/EHsc'
+        '/O2'
+        '/MT'
+        '/DNDEBUG'
+        '/W3'
+        '/utf-8'
+        "/I$(Join-Path $Fheroes2Source 'src/engine')"
+        "/I$(Join-Path $Fheroes2Source 'src')"
+        "/I$(Join-Path $PSScriptRoot '../reference')"
+        "/Fo$monsterInfoBuildDirectory\\"
+        "/Fe$monsterInfoOutput"
+        "`"$(Join-Path $PSScriptRoot '../reference/fh2_monster_info_dump.cpp')`""
+        "`"$(Join-Path $PSScriptRoot '../reference/fh2_monster_info_shim.cpp')`""
+        "`"$monsterInfoSource`""
+    ) + ($gameIncludeDirectories | ForEach-Object { "/I$_" })
+    Set-Content -LiteralPath $monsterInfoResponse -Value $monsterInfoArguments -Encoding ASCII
+    & (Join-Path $msvc.BinDirectory 'cl.exe') "@$monsterInfoResponse"
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Monster info dump written to '$monsterInfoOutput'."
+    }
+    else {
+        Write-Warning "The monster info dump (fh2_monster_info_dump.exe) failed to build."
+    }
+}
+
 Build-Mp2Dump
 Build-NewGameDump
 Build-WorldDump
 Build-ObjectInfoDump
+Build-MonsterInfoDump

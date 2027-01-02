@@ -53,6 +53,17 @@ public class Castle : MapPosition
 
     /// <summary><c>Castle::isCastle()</c> (castle.h:178-181): built as a castle rather than a town (M5/M6).</summary>
     public bool IsCastle => false;
+
+    private object? _hero;
+
+    /// <summary><c>Castle::GetHero</c> (castle.h:282-285): the hero inside the castle, or null. The Heroes layer is M5.</summary>
+    public object? GetHeroObject() => _hero;
+
+    /// <summary><c>Castle::GetHero() == nullptr</c> check shared by the Town Gate / Town Portal AI code.</summary>
+    public bool HasHero() => _hero is not null;
+
+    /// <summary>Sets the hero of the castle (the <c>Castle::SetHero</c> / <c>heroes.Heroes::SetMapsObject</c> side, M5).</summary>
+    public void SetHeroObject(object? hero) => _hero = hero;
 }
 
 /// <summary>

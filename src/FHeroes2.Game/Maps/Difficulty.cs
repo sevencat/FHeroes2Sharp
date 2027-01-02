@@ -36,4 +36,13 @@ public static class Difficulty
             _ => "Unknown",
         };
     }
+
+    /// <summary><c>Difficulty::GetDimensionDoorLimitForAI</c> (difficulty.cpp:204-219).</summary>
+    public static uint GetDimensionDoorLimitForAI(int difficulty) => difficulty switch
+    {
+        (int)DifficultyLevel.EASY => 1,
+        (int)DifficultyLevel.NORMAL => 2,
+        (int)DifficultyLevel.HARD => 3,
+        _ => uint.MaxValue,
+    };
 }

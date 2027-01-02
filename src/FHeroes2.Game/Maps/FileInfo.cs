@@ -95,6 +95,57 @@ public sealed class FileInfo
     public uint WorldWeek { get; set; }
     public uint WorldMonth { get; set; }
 
+    /// <summary><c>Maps::FileInfo::ConditionWins</c> (maps_fileinfo.cpp:602-624): the <c>GameOver::WINS_*</c> mask of the victory condition.</summary>
+    public uint ConditionWins()
+    {
+        switch ((VictoryCondition)VictoryConditionType)
+        {
+            case VictoryCondition.VICTORY_DEFEAT_EVERYONE:
+                return GameOverConst.WINS_ALL;
+            case VictoryCondition.VICTORY_CAPTURE_TOWN:
+                return AllowNormalVictory ? GameOverConst.WINS_TOWN | GameOverConst.WINS_ALL : GameOverConst.WINS_TOWN;
+            case VictoryCondition.VICTORY_KILL_HERO:
+                return AllowNormalVictory ? GameOverConst.WINS_HERO | GameOverConst.WINS_ALL : GameOverConst.WINS_HERO;
+            case VictoryCondition.VICTORY_OBTAIN_ARTIFACT:
+                return AllowNormalVictory ? GameOverConst.WINS_ARTIFACT | GameOverConst.WINS_ALL : GameOverConst.WINS_ARTIFACT;
+            case VictoryCondition.VICTORY_DEFEAT_OTHER_SIDE:
+                return GameOverConst.WINS_SIDE;
+            case VictoryCondition.VICTORY_COLLECT_ENOUGH_GOLD:
+                return AllowNormalVictory ? GameOverConst.WINS_GOLD | GameOverConst.WINS_ALL : GameOverConst.WINS_GOLD;
+            default:
+                // This is an unsupported winning condition! Please add the logic to handle it.
+                System.Diagnostics.Debug.Assert(false);
+                break;
+        }
+
+        return GameOverConst.COND_NONE;
+    }
+
+    /// <summary><c>Maps::FileInfo::ConditionLoss</c> (maps_fileinfo.cpp:626-644): the <c>GameOver::LOSS_*</c> mask of the loss condition.</summary>
+    public uint ConditionLoss()
+    {
+        switch ((LossCondition)LossConditionType)
+        {
+            case LossCondition.LOSS_EVERYTHING:
+                return GameOverConst.LOSS_ALL;
+            case LossCondition.LOSS_TOWN:
+                return GameOverConst.LOSS_TOWN;
+            case LossCondition.LOSS_HERO:
+                return GameOverConst.LOSS_HERO;
+            case LossCondition.LOSS_OUT_OF_TIME:
+                return GameOverConst.LOSS_TIME;
+            default:
+                // This is an unsupported loss condition! Please add the logic to handle it.
+                System.Diagnostics.Debug.Assert(false);
+                break;
+        }
+
+        return GameOverConst.COND_NONE;
+    }
+
+    /// <summary><c>Maps::FileInfo::WinsCompAlsoWins</c> (maps_fileinfo.cpp:646-649).</summary>
+    public bool WinsCompAlsoWins() => CompAlsoWins && ((GameOverConst.WINS_TOWN | GameOverConst.WINS_GOLD) & ConditionWins()) != 0;
+
     public SupportedLanguage MainLanguage { get; set; } = SupportedLanguage.English;
     public List<SupportedLanguage> Translations { get; } = [];
     public string CreatorNotes { get; set; } = string.Empty;
@@ -708,5 +759,46 @@ public static class MapFiles
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The static <c>fileNameToPath</c> map of <c>Maps::tryGetMatchingFile</c>
+    /// (maps_fileinfo.cpp:800-823), kept per <c>executablePath</c> so tests can point it at a
+    /// dedicated data directory while the shipped client uses the default root list.
+    /// </summary>
+    private static readonly Dictionary<string, Dictionary<string, string>> MatchingFileCache = [];
+
+    /// <summary>
+    /// <c>Maps::tryGetMatchingFile( fileName, matchingFilePath )</c> (maps_fileinfo.cpp:800-823):
+    /// finds the map file in the "maps" directories whose lowercased file name equals
+    /// <paramref name="fileName"/>.
+    /// </summary>
+    public static bool TryGetMatchingFile(string fileName, out string matchingFilePath, string? executablePath = null)
+    {
+        string cacheKey = executablePath ?? string.Empty;
+        if (!MatchingFileCache.TryGetValue(cacheKey, out Dictionary<string, string>? fileNameToPath))
+        {
+            fileNameToPath = [];
+
+            // Settings::FindFiles( "maps", "", false ) (settings.cpp:718-741)
+            List<string> files = AssetLocator.FindFiles("maps", "", executablePath);
+
+            foreach (string file in files)
+            {
+                // StringLower( System::GetFileName( file ) )
+                fileNameToPath.TryAdd(Settings.Get().Text.StringLower(Path.GetFileName(file)), file);
+            }
+
+            MatchingFileCache[cacheKey] = fileNameToPath;
+        }
+
+        if (fileNameToPath.TryGetValue(fileName, out string? found))
+        {
+            matchingFilePath = found;
+            return true;
+        }
+
+        matchingFilePath = string.Empty;
+        return false;
     }
 }

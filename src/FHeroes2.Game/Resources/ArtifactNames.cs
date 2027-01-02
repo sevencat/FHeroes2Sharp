@@ -1,0 +1,130 @@
+using FHeroes2.Assets.Localization;
+
+namespace FHeroes2.Game;
+
+/// <summary>
+/// <c>Artifact::GetName</c> (fheroes2 <c>src/fheroes2/resource/artifact.cpp:108-111</c>) and the
+/// artifact names of <c>artifact_info.cpp:44-625</c> (<c>fheroes2::ArtifactData::untranslatedName</c>).
+/// </summary>
+public sealed partial class Artifact
+{
+    /// <summary><c>Artifact::GetID</c> (artifact.h:205-208).</summary>
+    public int GetID() => Id;
+
+    /// <summary><c>Artifact::GetName</c> (artifact.cpp:108-111): <c>_( getArtifactData( id ).untranslatedName )</c>.</summary>
+    public string GetName(GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return text.GetText(Names[Id]);
+    }
+
+    // artifact_info.cpp:44-625: the artifactData untranslatedName column (index = artifact id 0..104).
+    public static readonly string[] Names =
+    [
+        "Invalid Artifact",
+        "Ultimate Book of Knowledge",
+        "Ultimate Sword of Dominion",
+        "Ultimate Cloak of Protection",
+        "Ultimate Wand of Magic",
+        "Ultimate Shield",
+        "Ultimate Staff",
+        "Ultimate Crown",
+        "Golden Goose",
+        "Arcane Necklace of Magic",
+        "Caster's Bracelet of Magic",
+        "Mage's Ring of Power",
+        "Witch's Broach of Magic",
+        "Medal of Valor",
+        "Medal of Courage",
+        "Medal of Honor",
+        "Medal of Distinction",
+        "Fizbin of Misfortune",
+        "Thunder Mace of Dominion",
+        "Armored Gauntlets of Protection",
+        "Defender Helm of Protection",
+        "Giant Flail of Dominion",
+        "Ballista of Quickness",
+        "Stealth Shield of Protection",
+        "Dragon Sword of Dominion",
+        "Power Axe of Dominion",
+        "Divine Breastplate of Protection",
+        "Minor Scroll of Knowledge",
+        "Major Scroll of Knowledge",
+        "Superior Scroll of Knowledge",
+        "Foremost Scroll of Knowledge",
+        "Endless Sack of Gold",
+        "Endless Bag of Gold",
+        "Endless Purse of Gold",
+        "Nomad Boots of Mobility",
+        "Traveler's Boots of Mobility",
+        "Lucky Rabbit's Foot",
+        "Golden Horseshoe",
+        "Gambler's Lucky Coin",
+        "Four-Leaf Clover",
+        "True Compass of Mobility",
+        "Sailor's Astrolabe of Mobility",
+        "Evil Eye",
+        "Enchanted Hourglass",
+        "Gold Watch",
+        "Skullcap",
+        "Ice Cloak",
+        "Fire Cloak",
+        "Lightning Helm",
+        "Evercold Icicle",
+        "Everhot Lava Rock",
+        "Lightning Rod",
+        "Snake-Ring",
+        "Ankh",
+        "Book of Elements",
+        "Elemental Ring",
+        "Holy Pendant",
+        "Pendant of Free Will",
+        "Pendant of Life",
+        "Serenity Pendant",
+        "Seeing-eye Pendant",
+        "Kinetic Pendant",
+        "Pendant of Death",
+        "Wand of Negation",
+        "Golden Bow",
+        "Telescope",
+        "Statesman's Quill",
+        "Wizard's Hat",
+        "Power Ring",
+        "Ammo Cart",
+        "Tax Lien",
+        "Hideous Mask",
+        "Endless Pouch of Sulfur",
+        "Endless Vial of Mercury",
+        "Endless Pouch of Gems",
+        "Endless Cord of Wood",
+        "Endless Cart of Ore",
+        "Endless Pouch of Crystal",
+        "Spiked Helm",
+        "Spiked Shield",
+        "White Pearl",
+        "Black Pearl",
+        "Magic Book",
+        "Ultimate Artifact",
+        "Dummy 2",
+        "Dummy 3",
+        "Dummy 4",
+        "Spell Scroll",
+        "Arm of the Martyr",
+        "Breastplate of Anduran",
+        "Broach of Shielding",
+        "Battle Garb of Anduran",
+        "Crystal Ball",
+        "Heart of Fire",
+        "Heart of Ice",
+        "Helmet of Anduran",
+        "Holy Hammer",
+        "Legendary Scepter",
+        "Masthead",
+        "Sphere of Negation",
+        "Staff of Wizardry",
+        "Sword Breaker",
+        "Sword of Anduran",
+        "Spade of Necromancy",
+        "Scroll of the Depths",
+    ];
+}

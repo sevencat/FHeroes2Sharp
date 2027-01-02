@@ -168,4 +168,140 @@ public static class Ground
             _ => "Unknown",
         };
     }
+
+    /// <summary>
+    /// <c>Maps::Ground::GetPenalty( const Tile & tile, const uint32_t pathfindingLevel )</c>
+    /// (ground.cpp:169-242). The pathfinding levels are <c>Skill::Level</c> (skill.h:162-168).
+    /// </summary>
+    /// <summary>
+    /// <c>Maps::Ground::getRandomTerrainImageIndex( groundId, allowEmbeddedObjectsAppearOnTerrain )</c>
+    /// (ground.cpp:244-294): the random terrain image index of a ground type.
+    /// </summary>
+    public static ushort GetRandomTerrainImageIndex(int groundId, bool allowEmbeddedObjectsAppearOnTerrain)
+    {
+        if (groundId == WATER)
+        {
+            return (ushort)((int)Core.Random.Rand.Get(0u, 3u) + 16 + GetTerrainStartImageIndex(groundId));
+        }
+
+        // Terrain images, except Water, can contain extra objects that are a part of the image.
+        if (allowEmbeddedObjectsAppearOnTerrain && Core.Random.Rand.Get(0u, 6u) == 0)
+        {
+            switch (groundId)
+            {
+                case GRASS:
+                case SWAMP:
+                    return (ushort)((int)Core.Random.Rand.Get(0u, 15u) + 46 + GetTerrainStartImageIndex(groundId));
+                case SNOW:
+                case WASTELAND:
+                case LAVA:
+                    return (ushort)((int)Core.Random.Rand.Get(0u, 7u) + 46 + GetTerrainStartImageIndex(groundId));
+                case DESERT:
+                    return (ushort)((int)Core.Random.Rand.Get(0u, 12u) + 46 + GetTerrainStartImageIndex(groundId));
+                case DIRT:
+                    return (ushort)((int)Core.Random.Rand.Get(0u, 15u) + 24 + GetTerrainStartImageIndex(groundId));
+                case BEACH:
+                    return (ushort)((int)Core.Random.Rand.Get(0u, 8u) + 8 + GetTerrainStartImageIndex(groundId));
+                default:
+                    System.Diagnostics.Debug.Assert(false);
+                    return 0;
+            }
+        }
+
+        int indexOffset = (int)Core.Random.Rand.Get(0u, 7u);
+        switch (groundId)
+        {
+            case GRASS:
+            case SNOW:
+            case SWAMP:
+            case LAVA:
+            case DESERT:
+            case WASTELAND:
+                return (ushort)(indexOffset + 38 + GetTerrainStartImageIndex(groundId));
+            case DIRT:
+                return (ushort)(indexOffset + 16 + GetTerrainStartImageIndex(groundId));
+            case BEACH:
+                return (ushort)(indexOffset + GetTerrainStartImageIndex(groundId));
+            default:
+                System.Diagnostics.Debug.Assert(false);
+                return 0;
+        }
+    }
+
+    public static uint GetPenalty(Tile tile, uint pathfindingLevel)
+    {
+        // Skill::Level values (skill.h:162-168): NONE, BASIC, ADVANCED, EXPERT.
+        const uint SKILL_NONE = 0;
+        const uint SKILL_BASIC = 1;
+        const uint SKILL_ADVANCED = 2;
+        const uint SKILL_EXPERT = 3;
+
+        uint result = DefaultGroundPenalty;
+
+        switch (tile.GetGround())
+        {
+            case DESERT:
+                switch (pathfindingLevel)
+                {
+                    case SKILL_EXPERT:
+                        break;
+                    case SKILL_ADVANCED:
+                        result += 50;
+                        break;
+                    case SKILL_BASIC:
+                        result += 75;
+                        break;
+                    default:
+                        result += 100;
+                        break;
+                }
+
+                break;
+
+            case SWAMP:
+                switch (pathfindingLevel)
+                {
+                    case SKILL_EXPERT:
+                        break;
+                    case SKILL_ADVANCED:
+                        result += 25;
+                        break;
+                    case SKILL_BASIC:
+                        result += 50;
+                        break;
+                    default:
+                        result += 75;
+                        break;
+                }
+
+                break;
+
+            case SNOW:
+                switch (pathfindingLevel)
+                {
+                    case SKILL_EXPERT:
+                    case SKILL_ADVANCED:
+                        break;
+                    case SKILL_BASIC:
+                        result += 25;
+                        break;
+                    default:
+                        result += 50;
+                        break;
+                }
+
+                break;
+
+            case WASTELAND:
+            case BEACH:
+                result += SKILL_NONE == pathfindingLevel ? 25u : 0u;
+                break;
+
+            default:
+                break;
+        }
+
+        return result;
+    }
+
 }

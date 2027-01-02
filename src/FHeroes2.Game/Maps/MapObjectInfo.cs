@@ -168,6 +168,8 @@ public static class MapObjectInfo
     // map_object_info.cpp:46: std::map<std::pair<MP2::ObjectIcnType, uint32_t>, const Maps::ObjectPartInfo *> objectInfoByIcn
     private static readonly Dictionary<(Mp2ObjectIcnType IcnType, uint IcnIndex), ObjectPartInfo> ObjectInfoByIcn = [];
 
+    private static readonly object PopulateLock = new();
+
     private static bool _isPopulated;
 
     /// <summary>The empty object returned by <c>getObjectInfo</c> for an out of range index (map_object_info.cpp:6287).</summary>
@@ -191,6 +193,21 @@ public static class MapObjectInfo
     /// builds; the tests verify the key invariants instead.
     /// </summary>
     private static void PopulateObjectData()
+    {
+        if (_isPopulated)
+        {
+            return;
+        }
+
+        // The C++ catalog is built once from a single thread; the C# tests may reach it from
+        // parallel test collections, so the population is serialized.
+        lock (PopulateLock)
+        {
+            PopulateObjectDataLocked();
+        }
+    }
+
+    private static void PopulateObjectDataLocked()
     {
         if (_isPopulated)
         {

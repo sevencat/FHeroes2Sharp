@@ -18,6 +18,12 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        // Asset layer subcommands (M0.4): list / info / extract / sprites / tiles / cursor / compare.
+        if (AssetProbeCommands.Handles(args))
+        {
+            return AssetProbeCommands.Run(args);
+        }
+
         if (args.Length >= 3 && args[0] == "mo")
         {
             // Compiles a gettext PO catalog into a MO binary:
@@ -116,6 +122,13 @@ internal static class Program
             // Prints the adventure map object catalog (map_object_info.cpp):
             // FHeroes2.AssetProbe objectinfo <GROUP_NAME|all> <OUT.txt>
             return ObjectInfoProbe.Run(args[1], args[2]);
+        }
+
+        if (args.Length >= 2 && args[0] == "monsterinfo")
+        {
+            // Prints the battle statistics of every monster (monster_info.cpp):
+            // FHeroes2.AssetProbe monsterinfo <OUT.txt>
+            return MonsterInfoProbe.Run(args[1]);
         }
 
         if (args.Length >= 3 && args[0] == "mp2")

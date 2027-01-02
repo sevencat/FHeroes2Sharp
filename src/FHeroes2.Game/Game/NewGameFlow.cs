@@ -38,6 +38,54 @@ public static class NewGameFlow
         return GameMode.SelectScenarioOneHumanPlayer;
     }
 
+    /// <summary>
+    /// <c>Game::NewBattleOnly</c> (game_newgame.cpp:159-166): sets TYPE_BATTLEONLY; the caller
+    /// redraws the main menu screen (<c>drawMainMenuScreen()</c>) which belongs to the UI layer.
+    /// </summary>
+    public static GameMode NewBattleOnly(Settings settings)
+    {
+        settings.SetGameType(GameModes.BattleOnly);
+        return GameMode.StartBattleOnlyMode;
+    }
+
+    /// <summary>
+    /// <c>Game::NewSuccessionWarsCampaign</c> (game_newgame.cpp:179-280): resets the campaign
+    /// save data and opens the campaign selection. The INTRO.SMK / CHOOSE.SMK video playback and
+    /// the hot key selection (<c>CAMPAIGN_ROLAND</c> / <c>CAMPAIGN_ARCHIBALD</c>) belong to the
+    /// video milestone; until then the missing-video fallback path of the reference is used
+    /// (game_newgame.cpp:206-211): the Roland campaign scenario 0 is selected.
+    /// </summary>
+    public static GameMode NewSuccessionWarsCampaign(Settings settings)
+    {
+        settings.SetGameType(GameModes.Campaign);
+
+        // TODO(video milestone): AudioManager::ResetAudio(), INTRO.SMK and the CHOOSE.SMK
+        // campaign selection screen (game_newgame.cpp:188-276).
+
+        Campaign.CampaignSaveData campaignSaveData = Campaign.CampaignSaveData.Get();
+        campaignSaveData.Reset();
+        campaignSaveData.SetCurrentScenarioInfo(new Campaign.ScenarioInfoId(Campaign.CampaignID.ROLAND_CAMPAIGN, 0));
+        return GameMode.SelectCampaignScenario;
+    }
+
+    /// <summary>
+    /// <c>Game::NewPriceOfLoyaltyCampaign</c> (game_newgame.cpp:282-...): resets the campaign save
+    /// data. The IVYPOL/IVYVOY/IVYWIZ/IVYDES video selection screen belongs to the video
+    /// milestone; the missing-video fallback of the reference (game_newgame.cpp:292-297) selects
+    /// the Price of Loyalty campaign scenario 0.
+    /// </summary>
+    public static GameMode NewPriceOfLoyaltyCampaign(Settings settings)
+    {
+        settings.SetGameType(GameModes.Campaign);
+
+        Campaign.CampaignSaveData campaignSaveData = Campaign.CampaignSaveData.Get();
+        campaignSaveData.Reset();
+        campaignSaveData.SetCurrentScenarioInfo(new Campaign.ScenarioInfoId(Campaign.CampaignID.PRICE_OF_LOYALTY_CAMPAIGN, 0));
+
+        // TODO(video milestone): the X_IVY campaign choice screen and the intro videos.
+        return GameMode.SelectCampaignScenario;
+    }
+
     /// <summary><c>Game::NewHotSeat</c> (game_newgame.cpp:168-177).</summary>
     public static GameMode NewHotSeat(Settings settings, int playerCountOptionIndex)
     {

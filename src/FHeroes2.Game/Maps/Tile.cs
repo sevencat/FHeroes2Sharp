@@ -153,7 +153,59 @@ public sealed class Tile
     public Mp2ObjectType GetMainObjectType() => _mainObjectType;
 
     /// <summary><c>Maps::Tile::getMainObjectType( const bool ignoreObjectUnderHero )</c> (maps_tiles.h:136-139).</summary>
-    public Mp2ObjectType GetMainObjectType(bool ignoreObjectUnderHero) => ignoreObjectUnderHero ? _mainObjectType : _mainObjectType;
+    public Mp2ObjectType GetMainObjectType(bool ignoreObjectUnderHero) => ignoreObjectUnderHero ? _mainObjectType : _GetMainObjectTypeUnderHero();
+
+    /// <summary><c>Maps::Tile::_getMainObjectTypeUnderHero</c> (maps_tiles.cpp:467-475).</summary>
+    private Mp2ObjectType _GetMainObjectTypeUnderHero()
+    {
+        if (_mainObjectType != Mp2ObjectType.Hero)
+        {
+            return _mainObjectType;
+        }
+
+        Heroes? hero = GetHero();
+        return hero is not null ? hero.GetObjectTypeUnderHero() : Mp2ObjectType.None;
+    }
+
+    /// <summary><c>Maps::Tile::getHero</c> (maps_tiles.cpp:429-432).</summary>
+    public Heroes? GetHero()
+    {
+        if (_mainObjectType != Mp2ObjectType.Hero || !Heroes.IsValidId(_occupantHeroId))
+        {
+            return null;
+        }
+
+        return World.Get().GetHeroes(_occupantHeroId);
+    }
+
+    /// <summary><c>Maps::Tile::setHero</c> (maps_tiles.cpp:434-461).</summary>
+    public void SetHero(Heroes? hero)
+    {
+        if (hero is not null)
+        {
+            hero.SetObjectTypeUnderHero(_mainObjectType);
+
+            System.Diagnostics.Debug.Assert(hero.GetID() >= 0 && hero.GetID() < byte.MaxValue);
+            _occupantHeroId = (byte)hero.GetID();
+
+            SetMainObjectType(Mp2ObjectType.Hero);
+        }
+        else
+        {
+            Heroes? current = GetHero();
+            if (current is not null)
+            {
+                SetMainObjectType(current.GetObjectTypeUnderHero());
+                current.SetObjectTypeUnderHero(Mp2ObjectType.None);
+            }
+            else
+            {
+                UpdateObjectType();
+            }
+
+            _occupantHeroId = UnknownHeroId;
+        }
+    }
 
     /// <summary><c>Maps::Tile::getMainObjectPart()</c> (maps_tiles.h:141-149).</summary>
     public ref ObjectPart MainObjectPart => ref _mainObjectPart;
@@ -581,7 +633,7 @@ public sealed class Tile
                 return Mp2.GetActionObjectDirection(type);
             }
 
-            if (type == Mp2ObjectType.ActionReefs)
+            if (type == Mp2ObjectType.Reefs)
             {
                 // Reefs are inaccessible.
                 return 0;

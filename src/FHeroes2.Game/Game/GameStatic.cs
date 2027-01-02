@@ -6,6 +6,70 @@ namespace FHeroes2.Game;
 /// </summary>
 public static class GameStatic
 {
+    /// <summary><c>GameStatic::FogDiscoveryType</c> (game_static.h:44-50).</summary>
+    public enum FogDiscoveryType
+    {
+        CASTLE,
+        HEROES,
+        OBSERVATION_TOWER,
+        MAGI_EYES,
+    }
+
+    /// <summary><c>GameStatic::getFogDiscoveryDistance( const FogDiscoveryType type )</c> (game_static.cpp:112-128).</summary>
+    public static int GetFogDiscoveryDistance(FogDiscoveryType type) => type switch
+    {
+        FogDiscoveryType.CASTLE => 5,
+        FogDiscoveryType.HEROES => 4,
+        FogDiscoveryType.OBSERVATION_TOWER => 19,
+        FogDiscoveryType.MAGI_EYES => 9,
+        _ => 0,
+    };
+
+    /// <summary>
+    /// <c>secondarySkillValuesPerLevel</c> table and <c>GameStatic::GetSecondarySkillValuesPerLevel</c>
+    /// (game_static.cpp:91-104, 227-263): the bonus value of each secondary skill per level
+    /// (basic, advanced, expert). Unknown skills return 0.
+    /// </summary>
+    private static readonly int[][] SecondarySkillValuesPerLevel =
+    [
+        [25, 50, 100], // PATHFINDING
+        [10, 25, 50],  // ARCHERY
+        [10, 20, 30],  // LOGISTICS
+        [1, 2, 3],     // SCOUTING
+        [25, 50, 100], // DIPLOMACY
+        [33, 66, 100], // NAVIGATION
+        [1, 2, 3],     // LEADERSHIP
+        [3, 4, 5],     // WISDOM
+        [1, 2, 3],     // MYSTICISM
+        [1, 2, 3],     // LUCK
+        [0, 0, 0],     // BALLISTICS
+        [20, 30, 40],  // EAGLE_EYE
+        [10, 20, 30],  // NECROMANCY
+        [100, 250, 500], // ESTATES
+    ];
+
+    /// <summary>
+    /// <c>Skill::Secondary::GetValue()</c> (skill.cpp:119-138) for a skill id and level
+    /// (<c>Skill::Level::BASIC=1</c>, <c>ADVANCED=2</c>, <c>EXPERT=3</c>): the per level value of
+    /// the skill, 0 for an unknown skill or level.
+    /// </summary>
+    public static uint GetSecondarySkillValue(int skill, int level)
+    {
+        if (skill <= SecondarySkill.UNKNOWN || skill > SecondarySkill.ESTATES)
+        {
+            return 0;
+        }
+
+        int[] values = SecondarySkillValuesPerLevel[skill - 1];
+        return level switch
+        {
+            Skill.Level.BASIC => (uint)values[0],
+            Skill.Level.ADVANCED => (uint)values[1],
+            Skill.Level.EXPERT => (uint)values[2],
+            _ => 0,
+        };
+    }
+
     /// <summary>
     /// <c>GameStatic::getSecondarySkillsForWitchsHut</c> (game_static.cpp:265-271): every skill
     /// except Leadership and Necromancy.

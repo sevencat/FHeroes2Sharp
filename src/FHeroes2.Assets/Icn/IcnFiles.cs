@@ -226,6 +226,72 @@ public static class IcnFiles
     /// <summary><c>ICN::X_IVY</c> (icn.cpp:217, icn.h) - the Price of Loyalty campaign selection artwork.</summary>
     public const string XIvy = "X_IVY.ICN";
 
+    /// <summary><c>ICN::CAMPBKGG</c> (icn.h:89, icn.cpp:58) - the Roland campaign background.</summary>
+    public const string CampBkgGood = "CAMPBKGG.ICN";
+
+    /// <summary><c>ICN::CAMPXTRE</c> (icn.h:90, icn.cpp:58) - the Archibald campaign track icons and button source.</summary>
+    public const string CampXtRe = "CAMPXTRE.ICN";
+
+    /// <summary><c>ICN::CAMPXTRG</c> (icn.h:91, icn.cpp:58) - the Roland campaign track icons and button source.</summary>
+    public const string CampXtRg = "CAMPXTRG.ICN";
+
+    /// <summary><c>ICN::X_CMPBKG</c> (icn.h:890, icn.cpp:218) - the Price of Loyalty campaign background.</summary>
+    public const string XCmpBkg = "X_CMPBKG.ICN";
+
+    /// <summary><c>ICN::X_CMPEXT</c> (icn.h:892, icn.cpp:218) - the PoL campaign track icons (frames 0..14) and name headers (frames 15..18).</summary>
+    public const string XCmpExt = "X_CMPEXT.ICN";
+
+    /// <summary><c>ICN::CTRACK00..06</c> (icn.h:231-237, icn.cpp:86-87) - the Succession Wars campaign tracks.</summary>
+    public const string CTrack00 = "CTRACK00.ICN";
+    public const string CTrack01 = "CTRACK01.ICN";
+    public const string CTrack02 = "CTRACK02.ICN";
+    public const string CTrack03 = "CTRACK03.ICN";
+    public const string CTrack04 = "CTRACK04.ICN";
+    public const string CTrack05 = "CTRACK05.ICN";
+    public const string CTrack06 = "CTRACK06.ICN";
+
+    /// <summary><c>ICN::X_TRACK2/3/4</c> (icn.h:894-896, icn.cpp:219) - the PoL campaign tracks.</summary>
+    public const string XTrack2 = "X_TRACK2.ICN";
+    public const string XTrack3 = "X_TRACK3.ICN";
+    public const string XTrack4 = "X_TRACK4.ICN";
+
+    /// <summary><c>ICN::GOOD_CAMPAIGN_BUTTONS</c> / <c>EVIL_CAMPAIGN_BUTTONS</c> / <c>POL_CAMPAIGN_BUTTONS</c>
+    /// (icn.h:993-995, game_assets.cpp:1772-1827) - generated campaign dialog buttons (5 pairs:
+    /// VIEW INTRO, RESTART, OKAY, CANCEL, DIFFICULTY).</summary>
+    public const string GoodCampaignButtons = "GOOD_CAMPAIGN_BUTTONS";
+    public const string EvilCampaignButtons = "EVIL_CAMPAIGN_BUTTONS";
+    public const string PolCampaignButtons = "POL_CAMPAIGN_BUTTONS";
+
+    /// <summary><c>ICN::SWAPWIN</c> (icn.h:655, icn.cpp:171) - the hero meeting dialog background (Battle-Only source).</summary>
+    public const string SwapWin = "SWAPWIN.ICN";
+
+    /// <summary><c>ICN::CELLWIN</c> (icn.h:124, icn.cpp:65) - the hero meeting checkbox (Battle-Only defending hero type).</summary>
+    public const string CellWin = "CELLWIN.ICN";
+
+    /// <summary><c>ICN::CELLWIN_EVIL</c> (icn.h:991, game_assets.cpp:3310-3325) - CELLWIN recoloured to the evil interface.</summary>
+    public const string CellWinEvil = "CELLWIN_EVIL";
+
+    /// <summary><c>ICN::BUTTON_RESET_GOOD/EVIL</c> (icn.h:1062-1063, game_assets.cpp:1886-1896) - Battle-Only RESET buttons.</summary>
+    public const string ButtonResetGood = "BUTTON_RESET_GOOD";
+    public const string ButtonResetEvil = "BUTTON_RESET_EVIL";
+
+    /// <summary><c>ICN::BUTTON_START_GOOD/EVIL</c> (icn.h:1064-1065, game_assets.cpp:1898-1908) - Battle-Only START buttons.</summary>
+    public const string ButtonStartGood = "BUTTON_START_GOOD";
+    public const string ButtonStartEvil = "BUTTON_START_EVIL";
+
+    /// <summary><c>ICN::BUTTON_SMALL_EXIT_GOOD/EVIL</c> (icn.h:1044-1045, game_assets.cpp:1181-1231) - Battle-Only EXIT buttons.</summary>
+    public const string ButtonSmallExitGood = "BUTTON_SMALL_EXIT_GOOD";
+    public const string ButtonSmallExitEvil = "BUTTON_SMALL_EXIT_EVIL";
+
+    /// <summary><c>ICN::STONEBAK_SMALL_POL</c> (game_assets.cpp:4629-4635): 244x28 crop of
+    /// <c>X_CMPBKG</c> frame 0 at (width-272, height-52), the PoL campaign button background.</summary>
+    public const string StoneBakSmallPol = "STONEBAK_SMALL_POL";
+
+    /// <summary><c>ICN::VIEWARMY</c> / <c>ICN::VIEWARME</c> (icn.cpp:212): button sources for the
+    /// original-resource small exit / dismiss / upgrade buttons (game_assets.cpp:1188-1215).</summary>
+    public const string ViewArmy = "VIEWARMY.ICN";
+    public const string ViewArmE = "VIEWARME.ICN";
+
     /// <summary><c>ICN::CAMPBKGE</c> (icn.cpp:57) - the evil campaign background, source of the evil metallic textbox.</summary>
     public const string CampBkgEvil = "CAMPBKGE.ICN";
     public const string NghsBkg = "NGHSBKG.ICN";

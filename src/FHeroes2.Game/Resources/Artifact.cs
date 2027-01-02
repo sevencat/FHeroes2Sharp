@@ -8,7 +8,7 @@ namespace FHeroes2.Game;
 /// needed by the adventure map object catalog (<c>populateAdventureArtifacts</c>,
 /// map_object_info.cpp:3825-3873) are ported here; the remaining methods come with M5 (Artifact).
 /// </summary>
-public sealed class Artifact
+public sealed partial class Artifact
 {
     // artifact.h:56-67 ArtLevel.
     public const int ArtNone = 0;

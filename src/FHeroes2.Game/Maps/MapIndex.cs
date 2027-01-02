@@ -211,21 +211,181 @@ public static class MapIndex
         return false;
     }
 
-    /// <summary><c>Maps::GetObjectPositions( objectType )</c> (maps.cpp:613-616): the tiles whose
-    /// main object type is <paramref name="objectType"/> (heroes ignored).</summary>
-    public static List<int> GetObjectPositions(Mp2ObjectType objectType)
+    /// <summary><c>MapsIndexesObject( objectType, ignoreHeroes )</c> (maps.cpp:65-74, anonymous namespace).</summary>
+    private static List<int> MapsIndexesObject(Mp2ObjectType objectType, bool ignoreHeroes)
     {
-        // maps.cpp:65-74 MapsIndexesObject( objectType, ignoreHeroes = true ).
         List<int> result = [];
         int size = World.Get().Size;
+
         for (int idx = 0; idx < size; ++idx)
         {
-            if (World.Get().GetTile(idx).GetMainObjectType(true) == objectType)
+            // maps.cpp:69: world.getTile( idx ).getMainObjectType( !ignoreHeroes ) == objectType
+            if (World.Get().GetTile(idx).GetMainObjectType(!ignoreHeroes) == objectType)
             {
                 result.Add(idx);
             }
         }
 
         return result;
+    }
+
+    /// <summary><c>Maps::GetObjectPositions( objectType )</c> (maps.cpp:613-616): the tiles whose
+    /// main object type is <paramref name="objectType"/> (heroes ignored).</summary>
+    public static List<int> GetObjectPositions(Mp2ObjectType objectType) => MapsIndexesObject(objectType, true);
+
+    /// <summary>
+    /// <c>Maps::GetObjectPositions( center, objectType, ignoreHeroes )</c> (maps.cpp:632-638):
+    /// the tiles with the given main object type sorted by the distance to
+    /// <paramref name="center"/> (<c>ComparisonDistance</c>, maps.cpp:184-206).
+    /// </summary>
+    public static List<int> GetObjectPositions(int center, Mp2ObjectType objectType, bool ignoreHeroes)
+    {
+        List<int> results = MapsIndexesObject(objectType, ignoreHeroes);
+        Point centerPoint = GetPoint(center);
+        results.Sort((left, right) => CompareDistance(centerPoint, left, right));
+        return results;
+    }
+
+    /// <summary><c>ComparisonDistance::operator()</c> (maps.cpp:192-203): squared distance comparison.</summary>
+    private static int CompareDistance(Point centerPoint, int index1, int index2)
+    {
+        Point point1 = GetPoint(index1);
+        Point point2 = GetPoint(index2);
+
+        int diffX1 = Math.Abs(centerPoint.X - point1.X);
+        int diffY1 = Math.Abs(centerPoint.Y - point1.Y);
+        int diffX2 = Math.Abs(centerPoint.X - point2.X);
+        int diffY2 = Math.Abs(centerPoint.Y - point2.Y);
+
+        int distance1 = (diffX1 * diffX1) + (diffY1 * diffY1);
+        int distance2 = (diffX2 * diffX2) + (diffY2 * diffY2);
+
+        return distance1.CompareTo(distance2);
+    }
+
+    /// <summary><c>Maps::GetApproximateDistance</c> (maps.cpp:691-702): Chebyshev distance plus half of the smaller difference.</summary>
+    public static uint GetApproximateDistance(int pos1, int pos2)
+    {
+        Point point1 = GetPoint(pos1);
+        Point point2 = GetPoint(pos2);
+
+        uint diffX = (uint)Math.Abs(point1.X - point2.X);
+        uint diffY = (uint)Math.Abs(point1.Y - point2.Y);
+
+        return Math.Max(diffX, diffY) + (Math.Min(diffX, diffY) / 2);
+    }
+
+    /// <summary>
+    /// <c>Maps::GetStraightLineDistance( pos1, pos2 )</c> (maps.cpp:704-716): Euclidean distance
+    /// between two tile points truncated to <c>uint32_t</c>.
+    /// </summary>
+    public static uint GetStraightLineDistance(int pos1, int pos2)
+    {
+        Point point1 = GetPoint(pos1);
+        Point point2 = GetPoint(pos2);
+
+        uint diffX = (uint)Math.Abs(point1.X - point2.X);
+        uint diffY = (uint)Math.Abs(point1.Y - point2.Y);
+
+        // maps.h:48-55: Maps::XLARGE = 144.
+        System.Diagnostics.Debug.Assert(diffX < 144 && diffY < 144);
+
+        return (uint)Math.Sqrt((double)diffX * diffX + ((double)diffY * diffY));
+    }
+
+    /// <summary><c>Maps::ScanAroundObject</c> (maps.cpp:568-574): the neighbours of <paramref name="center"/> with the given object type.</summary>
+    public static List<int> ScanAroundObject(int center, Mp2ObjectType objectType, bool ignoreHeroes = true)
+    {
+        // maps.cpp:54-63 MapsIndexesFilteredObject( getAroundIndexes( center ), objectType, ignoreHeroes ).
+        List<int> results = GetAroundIndexes(center);
+        List<int> filtered = [];
+        foreach (int idx in results)
+        {
+            if (World.Get().GetTile(idx).GetMainObjectType(!ignoreHeroes) == objectType)
+            {
+                filtered.Add(idx);
+            }
+        }
+
+        return filtered;
+    }
+
+    /// <summary><c>Maps::isValidForDimensionDoor</c> (maps.cpp:582-587).</summary>
+    public static bool IsValidForDimensionDoor(int targetIndex, bool isWater)
+    {
+        Tile tile = World.Get().GetTile(targetIndex);
+        return (tile.Passable & Direction.CENTER) != 0 && isWater == tile.IsWater()
+            && !Mp2.IsInGameActionObject(tile.GetMainObjectType(true));
+    }
+
+    /// <summary><c>getSquaredScoutingRadiusLimit</c> (maps.cpp:77-99, anonymous namespace).</summary>
+    private static int GetSquaredScoutingRadiusLimit(int scoutingDistance)
+    {
+        // To match the original game's behavior the distances 7 and 8 use hardcoded values.
+        if (scoutingDistance == 7)
+        {
+            return 66;
+        }
+
+        if (scoutingDistance == 8)
+        {
+            return 90;
+        }
+
+        int distanceLimit = scoutingDistance + 1;
+        int squaredDistanceLimit = distanceLimit * distanceLimit;
+
+        // maps.cpp:93-96: to match the original game's behavior the squared radius limit is
+        // reduced for small distances.
+        if (scoutingDistance < 6)
+        {
+            return squaredDistanceLimit - scoutingDistance;
+        }
+
+        return squaredDistanceLimit;
+    }
+
+    /// <summary><c>Maps::getFogTileCountToBeRevealed</c> (maps.cpp:531-565).</summary>
+    public static int GetFogTileCountToBeRevealed(int tileIndex, int scoutingDistance, PlayerColor playerColor)
+    {
+        if (scoutingDistance <= 0 || !IsValidAbsIndex(tileIndex))
+        {
+            return 0;
+        }
+
+        Point center = GetPoint(tileIndex);
+        int squaredScoutingRadiusLimit = GetSquaredScoutingRadiusLimit(scoutingDistance);
+        World world = World.Get();
+
+        int minY = Math.Max(center.Y - scoutingDistance, 0);
+        int maxY = Math.Min(center.Y + scoutingDistance, world.Height - 1);
+        System.Diagnostics.Debug.Assert(minY < maxY);
+
+        int worldWidth = world.Width;
+        int minX = Math.Max(center.X - scoutingDistance, 0);
+        int maxX = Math.Min(center.X + scoutingDistance, worldWidth - 1);
+        System.Diagnostics.Debug.Assert(minX < maxX);
+
+        int tileCount = 0;
+        for (int y = minY; y <= maxY; ++y)
+        {
+            int dy = y - center.Y;
+            int dySquared = dy * dy;
+            int offset = y * worldWidth;
+
+            for (int x = minX; x <= maxX; ++x)
+            {
+                int dx = x - center.X;
+                if ((dx * dx) + dySquared < squaredScoutingRadiusLimit)
+                {
+                    if (world.GetTile(x + offset).IsFog(playerColor))
+                    {
+                        ++tileCount;
+                    }
+                }
+            }
+        }
+
+        return tileCount;
     }
 }

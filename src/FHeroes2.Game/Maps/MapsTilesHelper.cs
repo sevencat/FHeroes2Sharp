@@ -322,6 +322,20 @@ public static class MapsTilesHelper
         return Monster.Unknown;
     }
 
+    /// <summary><c>getTroopFromTile</c> (maps_tiles_helper.cpp:763-767): the captured-object troop or the monster stored on the tile.</summary>
+    public static Troop GetTroopFromTile(Tile tile)
+    {
+        if (Mp2.IsCaptureObject(tile.GetMainObjectType(false)))
+        {
+            // maps_tiles_helper.cpp:765: world.GetCapturedObject( tile.GetIndex() ).GetTroop()
+            // The CapturedObject stores the troop's monster id and count only (Troop is M5).
+            CapturedObject captured = World.Get().GetCapturedObject(tile.Index);
+            return new Troop(captured.GetTroopMonsterId(), captured.GetTroopCount());
+        }
+
+        return new Troop(GetMonsterFromTile(tile), GetMonsterCountFromTile(tile));
+    }
+
     /// <summary><c>getArtifactFromTile</c> (maps_tiles_helper.cpp:570-599).</summary>
     public static Artifact GetArtifactFromTile(Tile tile)
     {
@@ -554,9 +568,9 @@ public static class MapsTilesHelper
             case Mp2ObjectType.Windmill:
                 return tile.Metadata[1] > 0;
             case Mp2ObjectType.Skeleton:
-                return GetArtifactFromTile(tile) != new Artifact(Artifact.UNKNOWN);
+                return GetArtifactFromTile(tile).Id != Artifact.UNKNOWN;
             case Mp2ObjectType.Wagon:
-                return GetArtifactFromTile(tile) != new Artifact(Artifact.UNKNOWN) || tile.Metadata[2] != 0;
+                return GetArtifactFromTile(tile).Id != Artifact.UNKNOWN || tile.Metadata[2] != 0;
             case Mp2ObjectType.DaemonCave:
                 return tile.Metadata[2] != 0;
             default:

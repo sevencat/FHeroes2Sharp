@@ -840,6 +840,87 @@ public static partial class ImageOps
     public static void ApplyPalette(Sprite input, Sprite output, PaletteId paletteId) =>
         ApplyPalette(input, output, PaletteTable.Get(paletteId));
 
+    /// <summary>
+    /// Applies a palette table to a region, the overload at image.cpp:1143-1150 /
+    /// <c>ApplyRawPalette</c> (image.cpp:439-487): only pixels with transform value 0 of a
+    /// two-layer input are changed; a single-layer input is mapped completely.
+    /// </summary>
+    public static void ApplyPalette(
+        Sprite input,
+        int inX,
+        int inY,
+        Sprite output,
+        int outX,
+        int outY,
+        int width,
+        int height,
+        ReadOnlySpan<byte> palette)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+
+        if (palette.Length != PaletteTable.Size)
+        {
+            throw new ArgumentException($"A palette table needs {PaletteTable.Size} entries.", nameof(palette));
+        }
+
+        if (!Verify(input, ref inX, ref inY, output, ref outX, ref outY, ref width, ref height))
+        {
+            return;
+        }
+
+        int widthIn = input.Width;
+        int widthOut = output.Width;
+        byte[] inPixels = input.Image.Pixels;
+        byte[] outPixels = output.Image.Pixels;
+
+        if (input.IsSingleLayer)
+        {
+            for (int y = 0; y < height; ++y)
+            {
+                int inRow = ((inY + y) * widthIn) + inX;
+                int outRow = ((outY + y) * widthOut) + outX;
+                for (int x = 0; x < width; ++x)
+                {
+                    outPixels[outRow + x] = palette[inPixels[inRow + x]];
+                }
+            }
+
+            return;
+        }
+
+        byte[] transformIn = input.Transform!;
+        for (int y = 0; y < height; ++y)
+        {
+            int inRow = ((inY + y) * widthIn) + inX;
+            int outRow = ((outY + y) * widthOut) + outX;
+            for (int x = 0; x < width; ++x)
+            {
+                if (transformIn[inRow + x] == 0)
+                {
+                    outPixels[outRow + x] = palette[inPixels[inRow + x]];
+                }
+            }
+        }
+    }
+
+    /// <summary>Applies the table of <paramref name="paletteId"/> to a region (image.cpp:1134-1141).</summary>
+    public static void ApplyPalette(
+        Sprite input,
+        int inX,
+        int inY,
+        Sprite output,
+        int outX,
+        int outY,
+        int width,
+        int height,
+        PaletteId paletteId) =>
+        ApplyPalette(input, inX, inY, output, outX, outY, width, height, PaletteTable.Get(paletteId));
+
+    /// <summary>In-place region overload, <c>ApplyPalette( image, x, y, width, height, paletteId )</c> (image.cpp:1134-1141).</summary>
+    public static void ApplyPalette(Sprite image, int x, int y, int width, int height, PaletteId paletteId) =>
+        ApplyPalette(image, x, y, image, x, y, width, height, PaletteTable.Get(paletteId));
+
     /// <summary>Applies a palette table to the pixels of <paramref name="image"/>, the overload at image.cpp:1106.</summary>
     public static void ApplyPalette(PixelBuffer image, ReadOnlySpan<byte> palette)
     {

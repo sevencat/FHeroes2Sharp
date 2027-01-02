@@ -116,6 +116,61 @@ public readonly struct MonsterInstance
     /// <summary><c>Monster::GetMonsterLevel()</c> (monster.h:209-212): <c>generalStats.level</c> (monster_info.cpp:306-391).</summary>
     public int GetMonsterLevel() => LevelTable[Math.Clamp(Id, 0, Monster.MonsterCount - 1)];
 
+    /// <summary><c>Monster::GetAttack()</c> (monster.cpp:116-119): <c>battleStats.attack</c>.</summary>
+    public uint GetAttack() => MonsterInfo.GetMonsterData(Id).BattleStats.Attack;
+
+    /// <summary><c>Monster::GetDefense()</c> (monster.cpp:121-124): <c>battleStats.defense</c>.</summary>
+    public uint GetDefense() => MonsterInfo.GetMonsterData(Id).BattleStats.Defense;
+
+    /// <summary><c>Monster::GetShots()</c> (monster.cpp:141-144): <c>battleStats.shots</c>.</summary>
+    public uint GetShots() => MonsterInfo.GetMonsterData(Id).BattleStats.Shots;
+
+    /// <summary><c>Monster::isArchers()</c> (monster.h:252-255): <c>GetShots() &gt; 0</c>.</summary>
+    public bool IsArchers() => GetShots() > 0;
+
+    /// <summary><c>Monster::isAbilityPresent</c> (monster.h:293, monster.cpp:222-225).</summary>
+    public bool IsAbilityPresent(MonsterAbilityType abilityType)
+    {
+        foreach (MonsterAbility ability in MonsterInfo.GetMonsterData(Id).BattleStats.Abilities)
+        {
+            if (ability.Type == abilityType)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary><c>Monster::isUndead()</c> (monster.h:237-240).</summary>
+    public bool IsUndead() => IsAbilityPresent(MonsterAbilityType.UNDEAD);
+
+    /// <summary><c>Monster::isAffectedByMorale()</c> (monster.h:287-291): <c>!(isUndead() || isElemental())</c>.</summary>
+    public bool IsAffectedByMorale() => !(IsUndead() || IsElemental);
+
+    /// <summary>
+    /// <c>Monster::GetMonsterStrength( int attack = -1, int defense = -1 )</c> (monster.cpp:146-163):
+    /// <c>( 1.0 + attack * 0.1 + defense * 0.05 ) * battleStats.monsterBaseStrength</c>.
+    /// </summary>
+    public double GetMonsterStrength(int attack = -1, int defense = -1)
+    {
+        if (attack < 0)
+        {
+            attack = (int)GetAttack();
+        }
+
+        if (defense < 0)
+        {
+            defense = (int)GetDefense();
+        }
+
+        double attackDefense = 1.0 + attack * 0.1 + defense * 0.05;
+        return attackDefense * MonsterInfo.GetMonsterData(Id).BattleStats.MonsterBaseStrength;
+    }
+
+    /// <summary><c>Monster::GetMonsterStrength()</c> without the attack / defense factor: the base strength (monster_info.cpp:45-132).</summary>
+    public double GetBaseStrength() => MonsterInfo.GetMonsterData(Id).BattleStats.MonsterBaseStrength;
+
     // monster_info.cpp:306-391: the level column of monsterGeneralStats.
     private static readonly int[] LevelTable =
     [
@@ -130,6 +185,55 @@ public readonly struct MonsterInstance
         4, 4, 4, 4, // Earth, Air, Fire, Water elementals
         0, 1, 2, 3, 4, // random monsters
     ];
+
+    /// <summary><c>Monster::GetName()</c> (monster.cpp:782-785): <c>_( generalStats.untranslatedName )</c>.</summary>
+    public string GetName(Assets.Localization.GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return text.GetText(MonsterNames.Names[Math.Clamp(Id, 0, Monster.MonsterCount - 1)]);
+    }
+
+    /// <summary><c>Monster::GetMultiName()</c> (monster.cpp:787-790): <c>_( generalStats.untranslatedPluralName )</c>.</summary>
+    public string GetMultiName(Assets.Localization.GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return text.GetText(MonsterNames.PluralNames[Math.Clamp(Id, 0, Monster.MonsterCount - 1)]);
+    }
+
+    /// <summary><c>Monster::GetPluralName( uint32_t count )</c> (monster.cpp:792-796).</summary>
+    public string GetPluralName(uint count, Assets.Localization.GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        int index = Math.Clamp(Id, 0, Monster.MonsterCount - 1);
+        return count == 1 ? text.GetText(MonsterNames.Names[index]) : text.GetText(MonsterNames.PluralNames[index]);
+    }
+
+    /// <summary><c>Monster::GetUpgrade()</c> (monster.cpp:285-335): the upgraded monster or itself.</summary>
+    public MonsterInstance GetUpgrade() => Id switch
+    {
+        Monster.Archer => new MonsterInstance(Monster.Ranger),
+        Monster.Pikeman => new MonsterInstance(Monster.VeteranPikeman),
+        Monster.Swordsman => new MonsterInstance(Monster.MasterSwordsman),
+        Monster.Cavalry => new MonsterInstance(Monster.Champion),
+        Monster.Paladin => new MonsterInstance(Monster.Crusader),
+        Monster.Orc => new MonsterInstance(Monster.OrcChief),
+        Monster.Ogre => new MonsterInstance(Monster.OgreLord),
+        Monster.Troll => new MonsterInstance(Monster.WarTroll),
+        Monster.Dwarf => new MonsterInstance(Monster.BattleDwarf),
+        Monster.Elf => new MonsterInstance(Monster.GrandElf),
+        Monster.Druid => new MonsterInstance(Monster.GreaterDruid),
+        Monster.Zombie => new MonsterInstance(Monster.MutantZombie),
+        Monster.Mummy => new MonsterInstance(Monster.RoyalMummy),
+        Monster.Vampire => new MonsterInstance(Monster.VampireLord),
+        Monster.Lich => new MonsterInstance(Monster.PowerLich),
+        Monster.Minotaur => new MonsterInstance(Monster.MinotaurKing),
+        Monster.GreenDragon => new MonsterInstance(Monster.RedDragon),
+        Monster.RedDragon => new MonsterInstance(Monster.BlackDragon),
+        Monster.IronGolem => new MonsterInstance(Monster.SteelGolem),
+        Monster.Mage => new MonsterInstance(Monster.Archmage),
+        Monster.Giant => new MonsterInstance(Monster.Titan),
+        _ => this,
+    };
 
     /// <summary><c>Monster::GetRNDSize()</c> (monster.cpp:165-223).</summary>
     public uint GetRndSize()

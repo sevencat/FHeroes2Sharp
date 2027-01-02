@@ -340,7 +340,7 @@ public sealed partial class World
     /// <c>World::getCastleEntrance( tilePosition )</c> (world.cpp:391-413,
     /// <c>isValidCastleEntrance</c> world.cpp:415-419 / world.h:541).
     /// </summary>
-    private Castle? GetCastleEntrance(Point tilePosition)
+    public Castle? GetCastleEntrance(Point tilePosition)
     {
         if (!IsValidCastleEntrance(tilePosition))
         {

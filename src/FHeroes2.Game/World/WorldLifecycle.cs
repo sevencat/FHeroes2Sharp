@@ -12,7 +12,8 @@ public sealed partial class World
     /// <summary><c>World::Defaults</c> (world.cpp:285-298).</summary>
     private void Defaults()
     {
-        // vec_kingdoms.Init(): kingdoms are created in M5 (Heroes/Kingdom).
+        // playing kingdom (world.cpp:288): vec_kingdoms.Init()
+        Kingdoms.Init();
 
         // Map seed is random and persisted on saves.
         Seed = new Pcg32().NextInclusive(0, uint.MaxValue);
@@ -31,6 +32,9 @@ public sealed partial class World
         // maps tiles
         Tiles.Clear();
 
+        // kingdoms
+        Kingdoms.Clear();
+
         // event day
         EventsDate.Clear();
 
@@ -40,7 +44,8 @@ public sealed partial class World
         // castles
         Castles.Clear();
 
-        // heroes: vec_heroes.Clear() (M5)
+        // heroes: vec_heroes.Clear() (world.cpp:319)
+        VecHeroes.Clear();
 
         // extra
         CapturedObjects.Clear();
@@ -135,14 +140,53 @@ public sealed partial class World
             UpdatePassabilities();
         }
 
-        // world.cpp:1277-1285: the stone liths of a given sprite index become the teleports.
-        // getObjectPartByActionType / getObjectTypeByIcn are part of the object catalog
-        // (M4.1b2, fheroes2sharp-3443e9.5.1.5); the cache is filled there.
+        // world.cpp:1277-1285: cache all tiles that contain stone liths of a certain type (the
+        // object sprite index).
         AllTeleports.Clear();
 
-        // world.cpp:1288-1297: the whirlpool parts per sprite index; the lookup of the whirlpool
-        // parts also needs the object catalog (M4.1b2).
+        foreach (int index in MapIndex.GetObjectPositions(Mp2ObjectType.StoneLiths))
+        {
+            ObjectPart? objectPart = MapsTilesHelper.GetObjectPartByActionType(GetTile(index), Mp2ObjectType.StoneLiths);
+            if (objectPart is null)
+            {
+                // It looks like it is a broken map. No way the tile doesn't have this object.
+                System.Diagnostics.Debug.Assert(false);
+                continue;
+            }
+
+            byte icnIndex = (byte)objectPart.Value.IcnIndex;
+            if (!AllTeleports.TryGetValue(icnIndex, out List<int>? list))
+            {
+                list = [];
+                AllTeleports[icnIndex] = list;
+            }
+
+            list.Add(index);
+        }
+
+        // world.cpp:1288-1297: cache all tiles that contain a certain part of the whirlpool
+        // (the object sprite index). Tiles with boats and whirlpools are marked as Boat objects,
+        // so the whirlpool parts are searched for directly (Maps::getObjectParts).
         AllWhirlpools.Clear();
+
+        int size = Tiles.Count;
+        for (int index = 0; index < size; ++index)
+        {
+            ObjectPart? objectPart = MapsTilesHelper.GetObjectPartByActionType(GetTile(index), Mp2ObjectType.Whirlpool);
+            if (objectPart is null)
+            {
+                continue;
+            }
+
+            byte icnIndex = (byte)objectPart.Value.IcnIndex;
+            if (!AllWhirlpools.TryGetValue(icnIndex, out List<int>? list))
+            {
+                list = [];
+                AllWhirlpools[icnIndex] = list;
+            }
+
+            list.Add(index);
+        }
 
         // world.cpp:1300-1303: the positions of the Eye of Magi objects.
         AllEyeOfMagi.Clear();

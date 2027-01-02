@@ -139,9 +139,62 @@ public sealed partial class World
 
     public double LandRoughness { get; internal set; } = 1.0;
 
-    /// <summary><c>World::resetPathfinder()</c> (world.h:500): the pathfinder is implemented in M4.4.</summary>
+    /// <summary><c>_pathfinder</c> (world.h:588): the player's pathfinder.</summary>
+    public PlayerWorldPathfinder Pathfinder { get; } = new();
+
+    /// <summary><c>vec_kingdoms</c> (world.h:559): the seven kingdoms of the map.</summary>
+    public Kingdoms Kingdoms { get; } = new();
+
+    /// <summary><c>vec_heroes</c> (world.h:557): the heroes of the map. The minimal M4.4d container; the full <c>AllHeroes::Init</c> comes with M5.1.</summary>
+    public AllHeroes VecHeroes { get; } = new();
+
+    /// <summary><c>World::InitKingdoms()</c> (world.h:272-275): <c>vec_kingdoms.Init()</c>.</summary>
+    public void InitKingdoms() => Kingdoms.Init();
+
+    /// <summary><c>World::GetKingdom( PlayerColor color )</c> (world.h:277-285).</summary>
+    public Kingdom GetKingdom(PlayerColor color) => Kingdoms.GetKingdom(color);
+
+    /// <summary><c>World::CountDay</c> (world.h:386-389).</summary>
+    public uint CountDay() => Day;
+
+    /// <summary><c>World::CountWeek</c> (world.h:391-394).</summary>
+    public uint CountWeek() => Week;
+
+    /// <summary>
+    /// <c>World::GetHeroes( const int heroId )</c> (world.h:319-322, <c>vec_heroes.Get( heroId )</c>):
+    /// the hero of the map by id. The hero objects are stored in <see cref="VecHeroes"/>; the
+    /// full hero creation (<c>AllHeroes::Init</c>) is ported in M5.1.
+    /// </summary>
+    public Heroes? GetHeroes(int heroId) => VecHeroes.Get(heroId);
+
+    /// <summary><c>World::GetHeroes( const fheroes2::Point &amp; center )</c> (world.h:330-337, <c>vec_heroes.Get( center )</c>).</summary>
+    public Heroes? GetHeroes(Point center) => VecHeroes.Get(center);
+
+    /// <summary><c>World::GetHeroesCondWins</c> (world.cpp:942-945): the WINS_HERO condition hero, or null.</summary>
+    public Heroes? GetHeroesCondWins() =>
+        (Settings.Get().GetCurrentMapInfo().ConditionWins() & GameOverConst.WINS_HERO) != 0 ? GetHeroes(HeroIdAsWinCondition) : null;
+
+    /// <summary><c>World::GetHeroesCondLoss</c> (world.cpp:947-950): the LOSS_HERO condition hero, or null.</summary>
+    public Heroes? GetHeroesCondLoss() =>
+        (Settings.Get().GetCurrentMapInfo().ConditionLoss() & GameOverConst.LOSS_HERO) != 0 ? GetHeroes(HeroIdAsLossCondition) : null;
+
+    /// <summary><c>World::GetHeroesCondWins</c> as the hero id (helper kept for the M4.4e tests).</summary>
+    public int GetHeroesCondWinsId() =>
+        (Settings.Get().GetCurrentMapInfo().ConditionWins() & GameOverConst.WINS_HERO) != 0 ? HeroIdAsWinCondition : -1;
+
+    /// <summary><c>World::GetHeroesCondLoss</c> as the hero id (helper kept for the M4.4e tests).</summary>
+    public int GetHeroesCondLossId() =>
+        (Settings.Get().GetCurrentMapInfo().ConditionLoss() & GameOverConst.LOSS_HERO) != 0 ? HeroIdAsLossCondition : -1;
+
+    /// <summary>
+    /// <c>World::resetPathfinder()</c> (world.h:500, world.cpp:1172-1176): resets the player
+    /// pathfinder and the AI pathfinder cache (AI::Planner is ported in M8).
+    /// </summary>
     public void ResetPathfinder()
     {
+        Pathfinder.Reset();
+
+        // world.cpp:1175: AI::Planner::Get().resetPathfinder() - ported with the AI planner (M8).
     }
 
     /// <summary>
@@ -169,11 +222,4 @@ public sealed partial class World
         }
     }
 
-    /// <summary>
-    /// <c>World::ComputeStaticAnalysis()</c> (world_regions.cpp:178-...): the region
-    /// computation is part of M4.4 (world_regions).
-    /// </summary>
-    public void ComputeStaticAnalysis()
-    {
-    }
 }

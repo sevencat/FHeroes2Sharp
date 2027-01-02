@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using FHeroes2.Assets.Localization;
 using FHeroes2.Core.Geometry;
+using FHeroes2.Game.Maps;
 
 namespace FHeroes2.Game;
 
@@ -749,6 +750,15 @@ public sealed class Settings
 
     /// <summary><c>Settings::getCurrentMapInfo</c> (settings.h:109-112): the last selected scenario map.</summary>
     public Maps.FileInfo GetCurrentMapInfo() => _currentMapInfo;
+
+    /// <summary><c>Settings::GetPlayers</c> (settings.h:362-370): the players of the current scenario.</summary>
+    public Players GetPlayers() => Players.Current;
+
+    /// <summary><c>Settings::CurrentColor</c> (settings.h:372-375).</summary>
+    public PlayerColor CurrentColor() => Players.Current.CurrentColor;
+
+    /// <summary><c>Settings::SetCurrentColor</c> (settings.h:378-381).</summary>
+    public void SetCurrentColor(PlayerColor color) => Players.Current.SetCurrentColor(color);
 
     /// <summary><c>Settings::SetAIMoveSpeed</c> (settings.cpp:760-763): 0 - 10.</summary>
     public void SetAIMoveSpeed(int speed) => _aiSpeed = Math.Clamp(speed, 0, 10);

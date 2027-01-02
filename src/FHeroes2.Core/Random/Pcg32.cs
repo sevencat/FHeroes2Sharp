@@ -159,6 +159,13 @@ public static class Rand
 
     /// <summary><c>Rand::Get( std::vector&lt;T&gt; )</c> (rand.h:137): a random element of a non-empty vector.</summary>
     public static T Get<T>(IReadOnlyList<T> values) => values[(int)Device.NextInclusive(0u, (uint)(values.Count - 1))];
+
+    /// <summary>
+    /// <c>Rand::Shuffle( std::vector&lt;T&gt; &amp; vec )</c> (rand.h:184-187) /
+    /// <c>Rand::shuffle( first, last, CurrentThreadRandomDevice() )</c> (rand.h:135-158):
+    /// Fisher-Yates shuffle with the thread local random device.
+    /// </summary>
+    public static void Shuffle<T>(IList<T> values) => Device.Shuffle(values);
 }
 
 /// <summary>
