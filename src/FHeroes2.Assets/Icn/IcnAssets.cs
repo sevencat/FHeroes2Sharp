@@ -29,7 +29,7 @@ public sealed class IcnAssets
     private readonly AssetBundle _bundle;
     private readonly Dictionary<string, IcnSpriteFile?> _files = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<Sprite>?> _generated = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, TilFile?> _tilFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Sprite[][]?> _tilShapes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Sprite _errorImage = new(1, 1);
     private SupportedLanguage _currentLanguage = SupportedLanguage.English;
     private SupportedLanguage? _resourceLanguage;
@@ -133,24 +133,68 @@ public sealed class IcnAssets
 
     /// <summary>
     /// <c>Assets::getTileImage( tilId, index, shapeId )</c> (game_assets.cpp:5950-5970): the
-    /// adventure map terrain tile. Only shape 0 (no flip) is needed by the Battle-Only terrain
-    /// preview, which calls it with <c>TIL::GROUND32</c>.
+    /// adventure map terrain tile with its flipped shape (shapeId bit 1 = vertical flip, bit 2 =
+    /// horizontal flip; game_assets.cpp:5851-5867).
     /// </summary>
-    public Sprite GetTileImage(string tilFileName, int index)
+    public Sprite GetTileImage(string tilFileName, int index, int shapeId = 0)
     {
-        if (!_tilFiles.TryGetValue(tilFileName, out TilFile? til))
+        if (shapeId < 0 || shapeId > 3)
         {
-            byte[] data = _bundle.GetDataFromAggFile(tilFileName);
-            til = data.Length > 0 ? TilFile.TryParse(data) : null;
-            _tilFiles[tilFileName] = til;
+            // game_assets.cpp:5952-5954: invalid shape ids return the error image.
+            return _errorImage;
         }
 
-        if (til is null || index < 0 || index >= til.Count)
+        Sprite[][]? shapes = GetTileShapes(tilFileName);
+        if (shapes is null || index < 0 || index >= shapes[0].Length)
         {
             return _errorImage;
         }
 
-        return til.Images[index];
+        return shapes[shapeId][index];
+    }
+
+    private Sprite[][]? GetTileShapes(string tilFileName)
+    {
+        if (_tilShapes.TryGetValue(tilFileName, out Sprite[][]? cached))
+        {
+            return cached;
+        }
+
+        byte[] data = _bundle.GetDataFromAggFile(tilFileName);
+        TilFile? til = data.Length > 0 ? TilFile.TryParse(data) : null;
+        if (til is null)
+        {
+            _tilShapes[tilFileName] = null;
+            return null;
+        }
+
+        // game_assets.cpp:5848-5868: shape 0 is the decoded TIL, shapes 1..3 are flipped copies
+        // ( single layer, transform layer disabled ).
+        Sprite[][] shapes = new Sprite[4][];
+        shapes[0] = new Sprite[til.Count];
+        for (int i = 0; i < til.Count; ++i)
+        {
+            shapes[0][i] = til.Images[i];
+        }
+
+        for (int shapeId = 1; shapeId < 4; ++shapeId)
+        {
+            shapes[shapeId] = new Sprite[til.Count];
+            bool horizontalFlip = (shapeId & 2) != 0;
+            bool verticalFlip = (shapeId & 1) != 0;
+
+            for (int i = 0; i < til.Count; ++i)
+            {
+                Sprite source = til.Images[i];
+                Sprite flipped = new(source.Width, source.Height);
+                flipped.DisableTransformLayer();
+                ImageOps.Flip(source, 0, 0, flipped, 0, 0, source.Width, source.Height, horizontalFlip, verticalFlip);
+                shapes[shapeId][i] = flipped;
+            }
+        }
+
+        _tilShapes[tilFileName] = shapes;
+        return shapes;
     }
 
     /// <summary><c>Assets::getImageCount( icnId )</c> (game_assets.cpp:5941-5948).</summary>
@@ -513,9 +557,232 @@ public sealed class IcnAssets
                 result = sprites;
             }
         }
+        else if (string.Equals(icnFileName, IcnFiles.Flag32, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:4718-4741 (processICN ICN::FLAG32): the Lighthouse flags 42..48 are
+            // shifted and cropped to render correctly on the adventure map.
+            List<Sprite>? sprites = CloneFileSprites(icnFileName);
+            if (sprites is not null && sprites.Count == 49)
+            {
+                for (int i = 0; i < 14; ++i)
+                {
+                    sprites.Add(sprites[0]);
+                }
+
+                for (int i = 42; i < 42 + 7; ++i)
+                {
+                    Sprite original = sprites[i];
+
+                    Sprite shifted = ImageOps.Crop(original, 0, 0, -original.OffsetX, original.Height);
+                    shifted.SetPosition(32 + original.OffsetX, original.OffsetY);
+                    sprites[i + 7] = shifted;
+
+                    Sprite rest = ImageOps.Crop(original, -original.OffsetX, 0, original.Width, original.Height);
+                    rest.SetPosition(0, original.OffsetY);
+                    sprites[i + 7 + 7] = rest;
+                }
+            }
+
+            result = sprites;
+        }
+        else if (IsBoatFlagIcn(icnFileName))
+        {
+            // game_assets.cpp:4708-4717 (processICN ICN::B_BFLG32 and the other boat flags):
+            // frame 31 (248 pixels tall) is cropped to its top 4 rows.
+            List<Sprite>? sprites = CloneFileSprites(icnFileName);
+            if (sprites is not null && sprites.Count > 31 && sprites[31].Height == 248)
+            {
+                Sprite original = sprites[31];
+                Sprite cropped = ImageOps.Crop(original, 0, 0, original.Width, 4);
+                cropped.SetPosition(original.OffsetX, original.OffsetY);
+                sprites[31] = cropped;
+            }
+
+            result = sprites;
+        }
+        else if (string.Equals(icnFileName, IcnFiles.Shadow32, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:4742-4778 (processICN ICN::SHADOW32): the hero shadow sprites are
+            // shifted to match the hero sprite positions.
+            List<Sprite>? sprites = CloneFileSprites(icnFileName);
+            if (sprites is not null && sprites.Count == 86)
+            {
+                for (int i = 0; i < 45; ++i)
+                {
+                    sprites[i].SetPosition(sprites[i].OffsetX, sprites[i].OffsetY - 3);
+                }
+
+                for (int i = 59; i < 68; ++i)
+                {
+                    sprites[i].SetPosition(sprites[i].OffsetX + 1, sprites[i].OffsetY - 3);
+                }
+
+                for (int i = 68; i < 77; ++i)
+                {
+                    sprites[i].SetPosition(sprites[i].OffsetX - 5, sprites[i].OffsetY - 3);
+                }
+
+                for (int i = 77; i < 86; ++i)
+                {
+                    if (i == 80)
+                    {
+                        sprites[i].SetPosition(sprites[i].OffsetX - 5, sprites[i].OffsetY - 3);
+                    }
+                    else
+                    {
+                        sprites[i].SetPosition(sprites[i].OffsetX - 10, sprites[i].OffsetY - 3);
+                    }
+                }
+            }
+
+            result = sprites;
+        }
+        else if (string.Equals(icnFileName, IcnFiles.MiniMon, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.MiniMonsterImage, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.MiniMonsterShadow, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:4779-4852 (processICN ICN::MINI_MONSTER_IMAGE / MINI_MONSTER_SHADOW):
+            // both are derived from MINIMON.
+            result = BuildMiniMonsterSprites(icnFileName);
+        }
 
         _generated[icnFileName] = result;
         return result;
+    }
+
+    private List<Sprite>? CloneFileSprites(string icnFileName)
+    {
+        IcnSpriteFile? file = GetFile(icnFileName);
+        if (file is null)
+        {
+            return null;
+        }
+
+        List<Sprite> sprites = new(file.Count);
+        for (int i = 0; i < file.Count; ++i)
+        {
+            sprites.Add(file.Sprites[i].Clone());
+        }
+
+        return sprites;
+    }
+
+    private static bool IsBoatFlagIcn(string icnFileName) =>
+        string.Equals(icnFileName, IcnFiles.BBflg32, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(icnFileName, IcnFiles.GBflg32, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(icnFileName, IcnFiles.RBflg32, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(icnFileName, IcnFiles.YBflg32, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(icnFileName, IcnFiles.OBflg32, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(icnFileName, IcnFiles.PBflg32, StringComparison.OrdinalIgnoreCase);
+
+    private List<Sprite>? BuildMiniMonsterSprites(string icnFileName)
+    {
+        List<Sprite>? miniMon = GetMiniMonSprites();
+        if (miniMon is null)
+        {
+            return null;
+        }
+
+        if (string.Equals(icnFileName, IcnFiles.MiniMon, StringComparison.OrdinalIgnoreCase))
+        {
+            return miniMon;
+        }
+
+        bool isImage = string.Equals(icnFileName, IcnFiles.MiniMonsterImage, StringComparison.OrdinalIgnoreCase);
+        List<Sprite> derived = new(miniMon.Count);
+        foreach (Sprite source in miniMon)
+        {
+            Sprite clone = source.Clone();
+            byte[]? transform = clone.Transform;
+            if (transform is not null)
+            {
+                if (isImage)
+                {
+                    // game_assets.cpp:4831-4839: MINI_MONSTER_IMAGE keeps only visible/transparent.
+                    for (int i = 0; i < transform.Length; ++i)
+                    {
+                        if (transform[i] > 1)
+                        {
+                            transform[i] = 1;
+                        }
+                    }
+                }
+                else
+                {
+                    // game_assets.cpp:4841-4849: MINI_MONSTER_SHADOW becomes invisible where the
+                    // monster image was visible.
+                    for (int i = 0; i < transform.Length; ++i)
+                    {
+                        if (transform[i] == 0)
+                        {
+                            transform[i] = 1;
+                        }
+                    }
+                }
+            }
+
+            derived.Add(clone);
+        }
+
+        return derived;
+    }
+
+    private List<Sprite>? GetMiniMonSprites()
+    {
+        if (_generated.TryGetValue(IcnFiles.MiniMon, out List<Sprite>? cached))
+        {
+            return cached;
+        }
+
+        List<Sprite>? sprites = CloneFileSprites(IcnFiles.MiniMon);
+        if (sprites is not null && sprites.Count > 303)
+        {
+            // game_assets.cpp:4784-4825: the Minotaur King's blue armlets become gold (-42).
+            if (sprites[297].Width == 38 && sprites[297].Height == 34)
+            {
+                SubtractColorOffset(sprites[297], [599, 600, 601, 638], 42);
+            }
+
+            for (int icnNumber = 298; icnNumber < 300; ++icnNumber)
+            {
+                if (sprites[icnNumber].Width == 44 && sprites[icnNumber].Height == 32)
+                {
+                    SubtractColorOffset(sprites[icnNumber], [777, 778, 780, 822, 823, 830, 874, 918], 42);
+                }
+            }
+
+            if (sprites[300].Width == 45 && sprites[300].Height == 32)
+            {
+                SubtractColorOffset(sprites[300], [795, 796, 798, 841, 842, 849, 894, 939], 42);
+            }
+
+            if (sprites[301].Width == 45 && sprites[301].Height == 32)
+            {
+                SubtractColorOffset(sprites[301], [794, 795, 797, 840, 841, 849, 894, 939], 42);
+            }
+
+            if (sprites[302].Width == 45 && sprites[302].Height == 32)
+            {
+                SubtractColorOffset(sprites[302], [755, 794, 795, 797, 798, 799, 840, 841, 886, 932], 42);
+            }
+
+            if (sprites[303].Width == 44 && sprites[303].Height == 32)
+            {
+                SubtractColorOffset(sprites[303], [777, 778, 822, 823, 867], 42);
+            }
+        }
+
+        _generated[IcnFiles.MiniMon] = sprites;
+        return sprites;
+    }
+
+    private static void SubtractColorOffset(Sprite sprite, int[] pixelNumbers, byte offset)
+    {
+        byte[] pixels = sprite.Image.Pixels;
+        foreach (int pixelNumber in pixelNumbers)
+        {
+            pixels[pixelNumber] = unchecked((byte)(pixels[pixelNumber] - offset));
+        }
     }
 
     /// <summary>

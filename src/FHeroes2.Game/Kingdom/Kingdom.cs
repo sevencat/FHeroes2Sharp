@@ -1,3 +1,4 @@
+using FHeroes2.Game.Campaign;
 using FHeroes2.Game.Maps;
 
 namespace FHeroes2.Game;
@@ -14,6 +15,14 @@ public sealed class Kingdom
     // kingdom.h:63-69 BitModes.
     public const int IDENTIFYHERO = 0x0002;
     public const int KINGDOM_OVERVIEW_CASTLE_SELECTION = 0x0008;
+
+    // kingdom.h:71-79 income types.
+    public const int INCOME_CAPTURED = 0x01;
+    public const int INCOME_CASTLES = 0x02;
+    public const int INCOME_ARTIFACTS = 0x04;
+    public const int INCOME_HERO_SKILLS = 0x08;
+    public const int INCOME_CAMPAIGN_BONUS = 0x10;
+    public const int INCOME_ALL = 0xFF;
 
     private PlayerColor _color = PlayerColor.NONE;
     private Funds _resource;
@@ -257,10 +266,27 @@ public sealed class Kingdom
     /// <summary><c>GameStatic::GetKingdomMaxHeroes()</c> (game_static.cpp:140-143).</summary>
     public const uint MaxHeroes = 8;
 
+    /// <summary><c>Kingdom::GetMaxHeroes()</c> (kingdom.cpp:559-562).</summary>
+    public static uint GetMaxHeroes() => MaxHeroes;
+
+    /// <summary><c>Kingdom::canRecruitHeroes()</c> (kingdom.h:106-112).</summary>
+    public bool CanRecruitHeroes()
+    {
+        foreach (Castle castle in _castles)
+        {
+            if (castle.IsCastle || !castle.IsBuildingDisabled(BuildingType.BUILD_CASTLE))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary><c>Kingdom::AllowRecruitHero( const bool check_payment )</c> (kingdom.cpp:499-502).</summary>
     public bool AllowRecruitHero(bool checkPayment) =>
         _heroes.Count < MaxHeroes
-        && (!checkPayment || AllowPayment(new Funds(Resource.GOLD, 2500))); // PaymentConditions::RecruitHero (payment.cpp:42-45)
+        && (!checkPayment || AllowPayment(PaymentConditions.RecruitHero()));
 
     /// <summary><c>Kingdom::AddCastle</c> (kingdom.cpp:311-320).</summary>
     public void AddCastle(Castle castle)
@@ -288,6 +314,293 @@ public sealed class Kingdom
         }
 
         _lostTownDays = Game.GetLostTownDays() + 1;
+    }
+
+    /// <summary><c>Kingdom::GetCountCastle()</c> (kingdom.cpp:344-347).</summary>
+    public uint GetCountCastle()
+    {
+        uint count = 0;
+        foreach (Castle castle in _castles)
+        {
+            if (Castle.PredicateIsCastle(castle))
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary><c>Kingdom::GetCountTown()</c> (kingdom.cpp:349-352).</summary>
+    public uint GetCountTown()
+    {
+        uint count = 0;
+        foreach (Castle castle in _castles)
+        {
+            if (Castle.PredicateIsTown(castle))
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary><c>Kingdom::GetCountMarketplace()</c> (kingdom.cpp:354-358).</summary>
+    public uint GetCountMarketplace()
+    {
+        uint count = 0;
+        foreach (Castle castle in _castles)
+        {
+            if (Castle.PredicateIsBuildBuilding(castle, BuildingType.BUILD_MARKETPLACE))
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary><c>Kingdom::GetCountNecromancyShrineBuild()</c> (kingdom.cpp:360-363).</summary>
+    public uint GetCountNecromancyShrineBuild()
+    {
+        uint count = 0;
+        foreach (Castle castle in _castles)
+        {
+            if (castle.IsNecromancyShrineBuild())
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary><c>Kingdom::GetCountBuilding( uint32_t build )</c> (kingdom.cpp:365-368).</summary>
+    public uint GetCountBuilding(uint build)
+    {
+        uint count = 0;
+        foreach (Castle castle in _castles)
+        {
+            if (castle.IsBuild(build))
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary><c>Kingdom::GetCountThievesGuild()</c> (kingdom.cpp:370-374).</summary>
+    public uint GetCountThievesGuild()
+    {
+        uint count = 0;
+        foreach (Castle castle in _castles)
+        {
+            if (Castle.PredicateIsBuildBuilding(castle, BuildingType.BUILD_THIEVESGUILD))
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary><c>Kingdom::GetCountArtifacts()</c> (kingdom.cpp:376-382).</summary>
+    public uint GetCountArtifacts()
+    {
+        uint result = 0;
+        foreach (Heroes hero in _heroes)
+        {
+            result += hero.GetCountArtifacts();
+        }
+
+        return result;
+    }
+
+    /// <summary><c>Kingdom::opponentsCanRecruitMoreHeroes()</c> (kingdom.cpp:420-427).</summary>
+    public bool OpponentsCanRecruitMoreHeroes()
+    {
+        foreach (PlayerColor opponentColor in Players.GetInPlayOpponents(GetColor()))
+        {
+            if (World.Get().GetKingdom(opponentColor).CanRecruitHeroes())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary><c>Kingdom::opponentsHaveHeroes()</c> (kingdom.cpp:429-436).</summary>
+    public bool OpponentsHaveHeroes()
+    {
+        foreach (PlayerColor opponentColor in Players.GetInPlayOpponents(GetColor()))
+        {
+            if (World.Get().GetKingdom(opponentColor).HasHeroes())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary><c>Kingdom::GetIncome( int type = INCOME_ALL )</c> (kingdom.cpp:564-646).</summary>
+    public Funds GetIncome(int type = INCOME_ALL)
+    {
+        Funds totalIncome = new();
+
+        if ((INCOME_CAPTURED & type) != 0)
+        {
+            // captured object
+            int[] resources = [Resource.WOOD, Resource.ORE, Resource.MERCURY, Resource.SULFUR, Resource.CRYSTAL, Resource.GEMS, Resource.GOLD, Resource.UNKNOWN];
+
+            for (int index = 0; resources[index] != Resource.UNKNOWN; ++index)
+            {
+                totalIncome += ProfitConditions.FromMine(resources[index]) * World.Get().CountCapturedMines(resources[index], GetColor());
+            }
+        }
+
+        if ((INCOME_CASTLES & type) != 0)
+        {
+            // castles
+            foreach (Castle castle in _castles)
+            {
+                // castle or town profit
+                totalIncome += ProfitConditions.FromBuilding(castle.IsCastle ? BuildingType.BUILD_CASTLE : BuildingType.BUILD_TENT, 0);
+
+                // statue
+                if (castle.IsBuild(BuildingType.BUILD_STATUE))
+                {
+                    totalIncome += ProfitConditions.FromBuilding(BuildingType.BUILD_STATUE, 0);
+                }
+
+                // dungeon for warlock
+                if (castle.IsBuild(BuildingType.BUILD_SPEC) && Race.WRLK == castle.GetRace())
+                {
+                    totalIncome += ProfitConditions.FromBuilding(BuildingType.BUILD_SPEC, Race.WRLK);
+                }
+            }
+        }
+
+        if ((INCOME_ARTIFACTS & type) != 0)
+        {
+            foreach (Heroes hero in _heroes)
+            {
+                BagArtifacts bag = hero.GetBagArtifacts();
+                foreach (Artifact artifact in bag)
+                {
+                    totalIncome += ProfitConditions.FromArtifact(artifact.GetID());
+                }
+            }
+        }
+
+        if ((INCOME_HERO_SKILLS & type) != 0)
+        {
+            // estates skill bonus
+            foreach (Heroes hero in _heroes)
+            {
+                totalIncome.Gold += (int)hero.GetSecondarySkillValue(SecondarySkill.ESTATES);
+            }
+        }
+
+        if (IsControlHuman() && ((type & INCOME_CAMPAIGN_BONUS) != 0) && Settings.Get().IsCampaignGameType())
+        {
+            List<CampaignAwardData> awards = CampaignSaveData.Get().GetObtainedCampaignAwards();
+            foreach (CampaignAwardData award in awards)
+            {
+                if (award.Type != CampaignAwardData.TYPE_RESOURCE_BONUS)
+                {
+                    continue;
+                }
+
+                totalIncome += new Funds(award.SubType, (uint)award.Amount);
+            }
+        }
+
+        if (IsControlAI())
+        {
+            Funds incomeBonus = Difficulty.GetResourceIncomeBonusForAI(NewGameFlow.GetDifficulty(Settings.Get()), this);
+            if (incomeBonus.GetValidItemsCount() != 0)
+            {
+                totalIncome += incomeBonus;
+            }
+
+            int goldBonus = (int)(totalIncome.Gold * Difficulty.GetGoldIncomeBonusForAI(NewGameFlow.GetDifficulty(Settings.Get())));
+            if (goldBonus != 0)
+            {
+                totalIncome.Gold += goldBonus;
+            }
+        }
+
+        Player? player = Players.GetPlayer(_color);
+        System.Diagnostics.Debug.Assert(player is not null);
+
+        // Some human players can have handicap for resources.
+        return GetHandicapDependentIncome(totalIncome, player?.HandicapStatus ?? HandicapStatus.NONE);
+    }
+
+    /// <summary><c>Kingdom::GetStrongestMonster()</c> (kingdom.cpp:653-669).</summary>
+    public MonsterInstance GetStrongestMonster()
+    {
+        MonsterInstance monster = new(Monster.Unknown);
+        foreach (Heroes hero in _heroes)
+        {
+            MonsterInstance currentMonster = hero.GetArmy().GetStrongestMonster();
+            if (currentMonster.GetMonsterStrength() > monster.GetMonsterStrength())
+            {
+                monster = currentMonster;
+            }
+        }
+
+        foreach (Castle castle in _castles)
+        {
+            MonsterInstance currentMonster = castle.GetArmy().GetStrongestMonster();
+            if (currentMonster.GetMonsterStrength() > monster.GetMonsterStrength())
+            {
+                monster = currentMonster;
+            }
+        }
+
+        return monster;
+    }
+
+    /// <summary><c>Kingdom::GetArmiesStrength()</c> (kingdom.cpp:671-686).</summary>
+    public double GetArmiesStrength()
+    {
+        double res = 0;
+
+        foreach (Heroes hero in _heroes)
+        {
+            res += hero.GetArmy().GetStrength();
+        }
+
+        foreach (Castle castle in _castles)
+        {
+            res += castle.GetArmy().GetStrength();
+        }
+
+        return res;
+    }
+
+    /// <summary><c>Kingdom::IsTileVisibleFromCrystalBall( const int32_t dest )</c> (kingdom.cpp:848-863).</summary>
+    public bool IsTileVisibleFromCrystalBall(int dest)
+    {
+        foreach (Heroes hero in _heroes)
+        {
+            if (hero.GetBagArtifacts().IsArtifactBonusPresent(ArtifactBonusType.VIEW_MONSTER_INFORMATION))
+            {
+                uint crystalBallDistance = Heroes.GetVisionsDistance();
+
+                if (MapIndex.GetStraightLineDistance(hero.GetIndex(), dest) <= crystalBallDistance)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary><c>Kingdom::isVisited( const Maps::Tile &amp; tile )</c> (kingdom.cpp:392-395).</summary>

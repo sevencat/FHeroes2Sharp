@@ -5,10 +5,14 @@ using FHeroes2.Assets.Icn;
 using FHeroes2.Assets.Localization;
 using FHeroes2.Core.Diagnostics;
 using FHeroes2.Core.Geometry;
+using FHeroes2.Game;
+using FHeroes2.Game.Audio;
 using FHeroes2.Core.Imaging;
 using FHeroes2.Core.Timing;
 using System.Diagnostics;
 using SDL2;
+using CoreAudio = FHeroes2.Core.Audio.Audio;
+using MusicPlayer = FHeroes2.Core.Audio.Music;
 
 namespace FHeroes2.App;
 
@@ -33,6 +37,9 @@ public sealed class GameHost : IDisposable
     private readonly string? _dataDirectory;
     private string _selectedLanguage = string.Empty;
     private MainMenuScene? _mainMenu;
+    private AssetBundle? _bundle;
+    private AudioManager.AudioInitializer? _audioInitializer;
+    private SdlVideoHost? _videoHost;
     private Point _mouse = Point.Zero;
     private bool _leftDown;
 
@@ -83,6 +90,25 @@ public sealed class GameHost : IDisposable
 
         try
         {
+            // fheroes2.cpp: CoreInitializer initializes SDL's audio and video subsystems and
+            // Audio::Init (core.cpp:115-140). A missing audio device must not prevent the window
+            // from opening, so the audio subsystem failure is only logged.
+            try
+            {
+                if (SDL.SDL_InitSubSystem(SDL.SDL_INIT_AUDIO) == 0)
+                {
+                    CoreAudio.Init();
+                }
+                else
+                {
+                    GameLog.Warn($"SDL audio subsystem initialization failed: {SDL.SDL_GetError()}");
+                }
+            }
+            catch (DllNotFoundException exception)
+            {
+                GameLog.Warn($"The SDL2_mixer library is not available: {exception.Message}");
+            }
+
             _presenter = new SdlPresenter(ScreenBuffer.DefaultSize, _options.WindowScale, _options.Fullscreen, _palette);
 
             GameLog.Info(
@@ -117,14 +143,24 @@ public sealed class GameHost : IDisposable
 
         _disposed = true;
 
+        Video.Host = null;
+        _videoHost = null;
+
         _presenter?.Dispose();
         _presenter = null;
 
+        _audioInitializer?.Dispose();
+        _audioInitializer = null;
+
         if (_sdlInitialised)
         {
+            CoreAudio.Quit();
             SDL.SDL_Quit();
             _sdlInitialised = false;
         }
+
+        _bundle?.Dispose();
+        _bundle = null;
     }
 
     private void Loop()
@@ -211,9 +247,89 @@ public sealed class GameHost : IDisposable
             return;
         }
 
+        _bundle = bundle;
+        InitializeAudio(bundle);
+
+        // game_mainmenu.cpp:124-129: the intro logos play before the main menu loop.
+        if (_presenter is not null)
+        {
+            _videoHost = new SdlVideoHost(_frame, _presenter, BuildRootDirectories());
+            Video.Host = _videoHost;
+            PlayIntroVideos();
+        }
+
         _mainMenu = new MainMenuScene(_frame, new IcnAssets(bundle), _text);
         _mainMenu.DrawMainMenuScreen();
+        // game_mainmenu.cpp:252.
+        AudioManager.PlayMusicAsync(Mus.MAINMENU, MusicPlayer.PlaybackMode.ResumeAndPlayInfinite);
         GameLog.Info("Main menu ready.");
+    }
+
+    /// <summary><c>Game::runMainGameLoop</c> intro logos (game_mainmenu.cpp:124-129).</summary>
+    private void PlayIntroVideos()
+    {
+        foreach (string logo in new[] { "NWCLOGO.SMK", "CYLOGO.SMK", "H2XINTRO.SMK" })
+        {
+            Video.ShowVideo([new Video.VideoInfo(logo, Video.VideoControl.PLAY_CUTSCENE)]);
+        }
+    }
+
+    /// <summary>The data roots used for <c>files/soundfonts</c>, <c>files/timidity</c> and videos.</summary>
+    private List<string> BuildRootDirectories()
+    {
+        List<string> roots = [];
+        if (!string.IsNullOrEmpty(_dataDirectory) && !roots.Contains(_dataDirectory))
+        {
+            roots.Add(_dataDirectory);
+        }
+
+        foreach (string root in AssetLocator.GetRootDirectories())
+        {
+            if (!roots.Contains(root))
+            {
+                roots.Add(root);
+            }
+        }
+
+        return roots;
+    }
+
+    /// <summary>
+    /// <c>createAudioComponent</c> (game_init.cpp:283-321): finds the MIDI soundfonts below
+    /// <c>files/soundfonts</c> and <c>files/timidity/timidity.cfg</c>, then creates the
+    /// <c>AudioManager::AudioInitializer</c>.
+    /// </summary>
+    private void InitializeAudio(AssetBundle bundle)
+    {
+        List<string> roots = BuildRootDirectories();
+
+        List<string> midiSoundFonts = [];
+        foreach (string root in roots)
+        {
+            string soundFontsDir = Path.Combine(root, "files", "soundfonts");
+            if (Directory.Exists(soundFontsDir))
+            {
+                midiSoundFonts.AddRange(AssetLocator.ReadDir(soundFontsDir, ".sf2"));
+                midiSoundFonts.AddRange(AssetLocator.ReadDir(soundFontsDir, ".sf3"));
+            }
+        }
+
+        string timidityCfgPath = string.Empty;
+        foreach (string root in roots)
+        {
+            string candidate = Path.Combine(root, "files", "timidity", "timidity.cfg");
+            if (File.Exists(candidate))
+            {
+                timidityCfgPath = candidate;
+                break;
+            }
+        }
+
+        _audioInitializer = new AudioManager.AudioInitializer(
+            bundle.BaseArchivePath,
+            bundle.ExpansionArchivePath ?? string.Empty,
+            midiSoundFonts,
+            timidityCfgPath);
     }
 
     private AssetBundle? TryOpenAssetBundle()
@@ -224,7 +340,9 @@ public sealed class GameHost : IDisposable
             string file = File.Exists(candidate) ? candidate : Path.Combine(_dataDirectory, "Heroes2.agg");
             if (File.Exists(file))
             {
-                return AssetBundle.Open(file);
+                // agg.cpp:62-112 (AGG::AGGInitializer::init): the archive found in the --data
+                // directory is opened directly; expansion heroes2x.agg is resolved as a sibling.
+                return AssetBundle.OpenFromArchive(file);
             }
         }
 

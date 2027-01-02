@@ -7,6 +7,7 @@ namespace FHeroes2.Core.Tests;
 /// <c>Resize</c> (image.cpp:2762-2872) and bilinear <c>SubpixelResize</c> (image.cpp:2986-3236),
 /// plus <c>setTransformLayerTransparent</c> (game_assets.cpp:617-630).
 /// </summary>
+[Collection("GamePalette")]
 public sealed class ResizeOpsTests
 {
     [Fact]

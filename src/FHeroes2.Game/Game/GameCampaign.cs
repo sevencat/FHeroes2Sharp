@@ -1,7 +1,9 @@
 using FHeroes2.Assets.Icn;
 using FHeroes2.Assets.Localization;
 using FHeroes2.Core.Geometry;
+using FHeroes2.Core.Audio;
 using FHeroes2.Core.Imaging;
+using FHeroes2.Game.Audio;
 using FHeroes2.Game.Campaign;
 using FHeroes2.Game.Maps;
 using FileInfo = FHeroes2.Game.Maps.FileInfo;
@@ -511,11 +513,7 @@ public static class GameCampaign
         }
     }
 
-    /// <summary>
-    /// <c>playPreviousScenarioVideo</c> (game_campaign.cpp:769-798). The video playback
-    /// (<c>Video::ShowVideo</c> / <c>AudioManager::ResetAudio</c>) belongs to the video milestone;
-    /// only the existence checks are ported.
-    /// </summary>
+    /// <summary><c>playPreviousScenarioVideo</c> (game_campaign.cpp:769-798).</summary>
     public static void PlayPreviousScenarioVideo()
     {
         CampaignSaveData saveData = CampaignSaveData.Get();
@@ -527,24 +525,41 @@ public static class GameCampaign
         ScenarioInfoId lastCompletedScenarioInfoId = saveData.GetLastCompletedScenarioInfoId();
         List<ScenarioData> scenarios = CampaignData.GetCampaignData(lastCompletedScenarioInfoId.CampaignId).GetAllScenarios();
         System.Diagnostics.Debug.Assert(lastCompletedScenarioInfoId.ScenarioId >= 0 && lastCompletedScenarioInfoId.ScenarioId < scenarios.Count);
-        _ = scenarios[lastCompletedScenarioInfoId.ScenarioId].EndScenarioVideoPlayback;
+        List<List<Video.VideoInfo>> videos = scenarios[lastCompletedScenarioInfoId.ScenarioId].EndScenarioVideoPlayback;
 
-        // TODO(video milestone): AudioManager::ResetAudio(); Video::ShowVideo( item ) for every item.
+        if (videos.Count != 0)
+        {
+            AudioManager.ResetAudio();
+
+            foreach (List<Video.VideoInfo> item in videos)
+            {
+                Video.ShowVideo(item);
+            }
+
+            AudioManager.ResetAudio();
+        }
     }
 
-    /// <summary>
-    /// <c>playCurrentScenarioVideo</c> (game_campaign.cpp:800-825). Only the existence checks are
-    /// ported; the playback belongs to the video milestone.
-    /// </summary>
+    /// <summary><c>playCurrentScenarioVideo</c> (game_campaign.cpp:800-825).</summary>
     public static void PlayCurrentScenarioVideo()
     {
         CampaignSaveData saveData = CampaignSaveData.Get();
         ScenarioInfoId currentScenarioInfoId = saveData.GetCurrentScenarioInfoId();
         List<ScenarioData> scenarios = CampaignData.GetCampaignData(currentScenarioInfoId.CampaignId).GetAllScenarios();
         System.Diagnostics.Debug.Assert(currentScenarioInfoId.ScenarioId >= 0 && currentScenarioInfoId.ScenarioId < scenarios.Count);
-        _ = scenarios[currentScenarioInfoId.ScenarioId].StartScenarioVideoPlayback;
+        List<List<Video.VideoInfo>> videos = scenarios[currentScenarioInfoId.ScenarioId].StartScenarioVideoPlayback;
 
-        // TODO(video milestone): AudioManager::ResetAudio(); Video::ShowVideo( item ) for every item.
+        if (videos.Count != 0)
+        {
+            AudioManager.ResetAudio();
+
+            foreach (List<Video.VideoInfo> item in videos)
+            {
+                Video.ShowVideo(item);
+            }
+
+            AudioManager.ResetAudio();
+        }
     }
 
     /// <summary>
@@ -653,11 +668,12 @@ public static class GameCampaign
 
         if (campaignData.IsLastScenario(lastCompletedScenarioInfo))
         {
-            // game_campaign.cpp:1225-1254: Game::ShowCredits( false ), the rating text
-            // (days passed, minimum difficulty, score = daysPassed * percent / 100 and the
-            // HighScoreDataContainer::getMonsterByDay rating), the WIN.SMK video subtitle,
-            // MUS::VICTORY music and the high scores screen belong to the credits / video /
-            // high scores milestones (M9 / M10).
+            // game_campaign.cpp:1270-1274: reset the audio and start the victory music before the
+            // high score screen. Game::ShowCredits( false ), the rating text, the WIN.SMK
+            // subtitle and the high scores screen belong to the credits / video / high scores
+            // milestones (M9 / M10.2).
+            AudioManager.ResetAudio();
+            AudioManager.PlayMusicAsync(Mus.VICTORY, Music.PlaybackMode.RewindAndPlayInfinite);
             return GameMode.HighScoresCampaign;
         }
 

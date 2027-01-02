@@ -20,4 +20,26 @@ public static class Tools
 
         return result;
     }
+
+    /// <summary>
+    /// <c>fheroes2::appendModifierToString( std::string &amp; str, const int mod )</c>
+    /// (tools.cpp:168-179): appends <c>" +N"</c> for a positive modifier and <c>" -N"</c> for a
+    /// negative one.
+    /// </summary>
+    public static void AppendModifierToString(ref string? str, int mod)
+    {
+        str ??= string.Empty;
+
+        if (mod < 0)
+        {
+            // The minus sign is already present.
+            str += " ";
+        }
+        else if (mod > 0)
+        {
+            str += " +";
+        }
+
+        str += mod.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 }

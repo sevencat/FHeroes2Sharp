@@ -1,3 +1,5 @@
+using FHeroes2.Game.Maps;
+
 namespace FHeroes2.Game;
 
 /// <summary>
@@ -80,6 +82,104 @@ public static class GameStatic
         SecondarySkill.DIPLOMACY, SecondarySkill.NAVIGATION, SecondarySkill.WISDOM, SecondarySkill.MYSTICISM,
         SecondarySkill.LUCK, SecondarySkill.BALLISTICS, SecondarySkill.EAGLE_EYE, SecondarySkill.ESTATES,
     ];
+
+    /// <summary>
+    /// <c>factionProperties</c> (game_static.cpp:34-99): the six playable factions in race order
+    /// (Knight, Barbarian, Sorceress, Warlock, Wizard, Necromancer).
+    /// </summary>
+    private static readonly Skill.FactionProperties[] FactionProperties =
+    [
+        new()
+        {
+            Id = "knight",
+            CaptainPrimarySkills = new Skill.PrimarySkillValues(1, 1, 1, 1),
+            HeroInitialPrimarySkills = new Skill.PrimarySkillValues(2, 2, 1, 1),
+            InitialSpell = 0,
+            HeroInitialSecondarySkills = new Skill.SecondarySkillValues(0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0),
+            BoundaryBetweenLowAndHighLevels = 10,
+            WeightsOfPrimarySkillsForLowLevels = new Skill.PrimarySkillValues(35, 45, 10, 10),
+            WeightsOfPrimarySkillsForHighLevels = new Skill.PrimarySkillValues(25, 25, 25, 25),
+            WeightsOfSecondarySkills = new Skill.SecondarySkillValues(2, 4, 3, 1, 3, 5, 3, 1, 1, 2, 0, 3, 2, 2),
+        },
+        new()
+        {
+            Id = "barbarian",
+            CaptainPrimarySkills = new Skill.PrimarySkillValues(1, 1, 1, 1),
+            HeroInitialPrimarySkills = new Skill.PrimarySkillValues(3, 1, 1, 1),
+            InitialSpell = 0,
+            HeroInitialSecondarySkills = new Skill.SecondarySkillValues(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0),
+            BoundaryBetweenLowAndHighLevels = 10,
+            WeightsOfPrimarySkillsForLowLevels = new Skill.PrimarySkillValues(55, 35, 5, 5),
+            WeightsOfPrimarySkillsForHighLevels = new Skill.PrimarySkillValues(30, 30, 20, 20),
+            WeightsOfSecondarySkills = new Skill.SecondarySkillValues(3, 3, 2, 1, 2, 3, 3, 2, 1, 3, 0, 4, 4, 1),
+        },
+        new()
+        {
+            Id = "sorceress",
+            CaptainPrimarySkills = new Skill.PrimarySkillValues(0, 0, 2, 2),
+            HeroInitialPrimarySkills = new Skill.PrimarySkillValues(0, 0, 2, 3),
+            InitialSpell = 15,
+            HeroInitialSecondarySkills = new Skill.SecondarySkillValues(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1),
+            BoundaryBetweenLowAndHighLevels = 10,
+            WeightsOfPrimarySkillsForLowLevels = new Skill.PrimarySkillValues(10, 10, 30, 50),
+            WeightsOfPrimarySkillsForHighLevels = new Skill.PrimarySkillValues(20, 20, 30, 30),
+            WeightsOfSecondarySkills = new Skill.SecondarySkillValues(3, 3, 2, 2, 2, 1, 2, 3, 3, 4, 0, 2, 1, 4),
+        },
+        new()
+        {
+            Id = "warlock",
+            CaptainPrimarySkills = new Skill.PrimarySkillValues(0, 0, 2, 2),
+            HeroInitialPrimarySkills = new Skill.PrimarySkillValues(0, 0, 3, 2),
+            InitialSpell = 19,
+            HeroInitialSecondarySkills = new Skill.SecondarySkillValues(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1),
+            BoundaryBetweenLowAndHighLevels = 10,
+            WeightsOfPrimarySkillsForLowLevels = new Skill.PrimarySkillValues(10, 10, 50, 30),
+            WeightsOfPrimarySkillsForHighLevels = new Skill.PrimarySkillValues(20, 20, 30, 30),
+            WeightsOfSecondarySkills = new Skill.SecondarySkillValues(1, 3, 2, 3, 2, 1, 2, 1, 3, 2, 1, 2, 4, 5),
+        },
+        new()
+        {
+            Id = "wizard",
+            CaptainPrimarySkills = new Skill.PrimarySkillValues(0, 0, 2, 2),
+            HeroInitialPrimarySkills = new Skill.PrimarySkillValues(0, 1, 2, 2),
+            InitialSpell = 17,
+            HeroInitialSecondarySkills = new Skill.SecondarySkillValues(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2),
+            BoundaryBetweenLowAndHighLevels = 10,
+            WeightsOfPrimarySkillsForLowLevels = new Skill.PrimarySkillValues(10, 10, 40, 40),
+            WeightsOfPrimarySkillsForHighLevels = new Skill.PrimarySkillValues(20, 20, 30, 30),
+            WeightsOfSecondarySkills = new Skill.SecondarySkillValues(1, 3, 2, 3, 2, 2, 2, 2, 4, 2, 0, 2, 2, 5),
+        },
+        new()
+        {
+            Id = "necromancer",
+            CaptainPrimarySkills = new Skill.PrimarySkillValues(0, 0, 2, 2),
+            HeroInitialPrimarySkills = new Skill.PrimarySkillValues(1, 0, 2, 2),
+            InitialSpell = 10,
+            HeroInitialSecondarySkills = new Skill.SecondarySkillValues(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1),
+            BoundaryBetweenLowAndHighLevels = 10,
+            WeightsOfPrimarySkillsForLowLevels = new Skill.PrimarySkillValues(15, 15, 35, 35),
+            WeightsOfPrimarySkillsForHighLevels = new Skill.PrimarySkillValues(25, 25, 25, 25),
+            WeightsOfSecondarySkills = new Skill.SecondarySkillValues(1, 3, 2, 3, 2, 0, 2, 1, 3, 2, 5, 3, 1, 4),
+        },
+    ];
+
+    /// <summary>
+    /// <c>GameStatic::getCastleWallRangedPenalty()</c> (game_static.cpp:278-281): the percentage
+    /// penalty for the damage dealt by shooters firing at targets protected by castle walls.
+    /// </summary>
+    public static int GetCastleWallRangedPenalty() => 50;
+
+    /// <summary><c>GameStatic::GetFactionProperties( race )</c> (game_static.cpp:205-225).</summary>
+    public static Skill.FactionProperties? GetFactionProperties(int race) => race switch
+    {
+        Race.KNGT => FactionProperties[0],
+        Race.BARB => FactionProperties[1],
+        Race.SORC => FactionProperties[2],
+        Race.WRLK => FactionProperties[3],
+        Race.WZRD => FactionProperties[4],
+        Race.NECR => FactionProperties[5],
+        _ => null,
+    };
 }
 
 /// <summary>

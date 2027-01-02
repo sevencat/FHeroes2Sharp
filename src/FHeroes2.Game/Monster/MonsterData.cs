@@ -1,7 +1,7 @@
 namespace FHeroes2.Game;
 
 /// <summary><c>Speed::*</c> (fheroes2 <c>src/fheroes2/kingdom/speed.h:30-42</c>).</summary>
-public static class SpeedType
+public static partial class SpeedType
 {
     public const uint STANDING = 0;
     public const uint CRAWLING = 1;

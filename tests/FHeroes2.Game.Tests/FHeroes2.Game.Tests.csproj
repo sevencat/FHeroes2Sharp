@@ -32,6 +32,17 @@
   <ItemGroup>
     <!-- The game loads SDL2.dll from its own directory; the tests copy it so that SDL_GetKeyName works. -->
     <None Include="..\..\ref\fh2\SDL2.dll" Link="SDL2.dll" Condition="Exists('..\..\ref\fh2\SDL2.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Audio integration test dependencies: SDL2_mixer and its codec DLLs from ref/fh2. -->
+    <None Include="..\..\ref\fh2\SDL2_mixer.dll" Link="SDL2_mixer.dll" Condition="Exists('..\..\ref\fh2\SDL2_mixer.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\FLAC.dll" Link="FLAC.dll" Condition="Exists('..\..\ref\fh2\FLAC.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\FLAC++.dll" Link="FLAC++.dll" Condition="Exists('..\..\ref\fh2\FLAC++.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\mpg123.dll" Link="mpg123.dll" Condition="Exists('..\..\ref\fh2\mpg123.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\ogg.dll" Link="ogg.dll" Condition="Exists('..\..\ref\fh2\ogg.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\opus.dll" Link="opus.dll" Condition="Exists('..\..\ref\fh2\opus.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\vorbis.dll" Link="vorbis.dll" Condition="Exists('..\..\ref\fh2\vorbis.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\vorbisenc.dll" Link="vorbisenc.dll" Condition="Exists('..\..\ref\fh2\vorbisenc.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\vorbisfile.dll" Link="vorbisfile.dll" Condition="Exists('..\..\ref\fh2\vorbisfile.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ref\fh2\zlib1.dll" Link="zlib1.dll" Condition="Exists('..\..\ref\fh2\zlib1.dll')" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

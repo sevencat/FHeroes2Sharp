@@ -289,8 +289,28 @@ public sealed class Mp2FileTests
 
         // mp2.cpp:74-184: object ICN type -> ICN file.
         Assert.Equal("OBJNARTI.ICN", Mp2.GetIcnIdFromObjectIcnType(Mp2ObjectIcnType.ObjnArti));
-        Assert.Equal("X_LOC1.ICN", Mp2.GetIcnIdFromObjectIcnType(Mp2ObjectIcnType.XLoc1));
         Assert.Equal("UNKNOWN", Mp2.GetIcnIdFromObjectIcnType(Mp2ObjectIcnType.Unused1));
+
+        // mp2.cpp:163-177: X_LOC1/2/3 require Price of Loyalty support, otherwise ICN::UNKNOWN.
+        Settings settings = Settings.Get();
+        bool previousPol = settings.IsPriceOfLoyaltySupported();
+        try
+        {
+            settings.EnablePriceOfLoyaltySupport(false);
+            Assert.Equal("UNKNOWN", Mp2.GetIcnFileName(Mp2ObjectIcnType.XLoc1));
+            Assert.Equal("UNKNOWN", Mp2.GetIcnFileName(Mp2ObjectIcnType.XLoc2));
+            Assert.Equal("UNKNOWN", Mp2.GetIcnFileName(Mp2ObjectIcnType.XLoc3));
+
+            settings.EnablePriceOfLoyaltySupport(true);
+            Assert.Equal("X_LOC1.ICN", Mp2.GetIcnFileName(Mp2ObjectIcnType.XLoc1));
+            Assert.Equal("X_LOC2.ICN", Mp2.GetIcnFileName(Mp2ObjectIcnType.XLoc2));
+            Assert.Equal("X_LOC3.ICN", Mp2.GetIcnFileName(Mp2ObjectIcnType.XLoc3));
+            Assert.Equal("OBJNARTI.ICN", Mp2.GetIcnIdFromObjectIcnType(Mp2ObjectIcnType.ObjnArti));
+        }
+        finally
+        {
+            settings.EnablePriceOfLoyaltySupport(previousPol);
+        }
     }
 
     [Fact]

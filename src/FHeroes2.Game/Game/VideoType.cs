@@ -8,7 +8,7 @@ namespace FHeroes2.Game;
 /// <c>game_video.cpp</c>) belongs to the video/audio milestones; only the data is ported so the
 /// campaign scenario data can keep its playback sequences.
 /// </summary>
-public static class Video
+public static partial class Video
 {
     [Flags]
     public enum VideoControl : uint

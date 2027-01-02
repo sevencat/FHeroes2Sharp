@@ -174,6 +174,62 @@ public static class IcnFiles
     /// <summary><c>ICN::MONS32</c> (icn.cpp:129) - the creature sprites on the adventure map.</summary>
     public const string MonS32 = "MONS32.ICN";
 
+    /// <summary><c>ICN::CLOP32</c> (icn.cpp:65): partial fog tile overlays.</summary>
+    public const string Clop32 = "CLOP32.ICN";
+
+    /// <summary><c>ICN::OBJNHAUN</c> (icn.cpp:135): the Haunted House ghost animation, also used for the flying ghosts on the map.</summary>
+    public const string ObjnHaun = "OBJNHAUN.ICN";
+
+    /// <summary><c>ICN::FLAG32</c> (icn.cpp:96): the hero flags / lighthouse flags.</summary>
+    public const string Flag32 = "FLAG32.ICN";
+
+    /// <summary><c>ICN::SHADOW32</c> (icn.cpp:164): the hero shadows.</summary>
+    public const string Shadow32 = "SHADOW32.ICN";
+
+    /// <summary><c>ICN::BOATSHAD</c> (icn.cpp:52): boat shadows.</summary>
+    public const string BoatShad = "BOATSHAD.ICN";
+
+    /// <summary><c>ICN::BOAT32</c> (icn.cpp:52): the boat sprites.</summary>
+    public const string Boat32 = "BOAT32.ICN";
+
+    /// <summary><c>ICN::MINIHERO</c> (icn.cpp:113): the hero markers used by the map editor.</summary>
+    public const string MiniHero = "MINIHERO.ICN";
+
+    /// <summary><c>ICN::FROTH</c> (icn.cpp:99): the water froth of moving boats.</summary>
+    public const string Froth = "FROTH.ICN";
+
+    /// <summary><c>ICN::KNGT32</c> (icn.cpp:107) and the other race hero sprites on the adventure map.</summary>
+    public const string Kngt32 = "KNGT32.ICN";
+    public const string Barb32 = "BARB32.ICN";
+    public const string Sorc32 = "SORC32.ICN";
+    public const string Wrlk32 = "WRLK32.ICN";
+    public const string Wzrd32 = "WZRD32.ICN";
+    public const string Necr32 = "NECR32.ICN";
+
+    /// <summary>The six player colour hero flags and boat flags (icn.cpp:50-220).</summary>
+    public const string BFlag32 = "B-FLAG32.ICN";
+    public const string GFlag32 = "G-FLAG32.ICN";
+    public const string RFlag32 = "R-FLAG32.ICN";
+    public const string YFlag32 = "Y-FLAG32.ICN";
+    public const string OFlag32 = "O-FLAG32.ICN";
+    public const string PFlag32 = "P-FLAG32.ICN";
+    public const string BBflg32 = "B-BFLG32.ICN";
+    public const string GBflg32 = "G-BFLG32.ICN";
+    public const string RBflg32 = "R-BFLG32.ICN";
+    public const string YBflg32 = "Y-BFLG32.ICN";
+    public const string OBflg32 = "O-BFLG32.ICN";
+    public const string PBflg32 = "P-BFLG32.ICN";
+
+    /// <summary><c>ICN::MINIMON</c> (icn.cpp:114): the small monster sprites used on the adventure map.</summary>
+    public const string MiniMon = "MINIMON.ICN";
+
+    /// <summary>
+    /// <c>ICN::MINI_MONSTER_IMAGE</c> / <c>ICN::MINI_MONSTER_SHADOW</c> (icn.h:997-998):
+    /// generated from <c>MINIMON</c> by processICN (game_assets.cpp:4779-4852).
+    /// </summary>
+    public const string MiniMonsterImage = "MINI_MONSTER_IMAGE";
+    public const string MiniMonsterShadow = "MINI_MONSTER_SHADOW";
+
     /// <summary><c>ICN::REQSBKG</c> (icn.h:604, icn.cpp:161) - the scenario selection dialog panel (frame 0) and its shadow (frame 1).</summary>
     public const string ReqSbkg = "REQSBKG.ICN";
 

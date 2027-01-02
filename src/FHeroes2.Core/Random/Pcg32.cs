@@ -161,6 +161,19 @@ public static class Rand
     public static T Get<T>(IReadOnlyList<T> values) => values[(int)Device.NextInclusive(0u, (uint)(values.Count - 1))];
 
     /// <summary>
+    /// <c>Rand::combineSeedWithValueHash( Seed &amp; seed, const Value &amp; v )</c>
+    /// (rand.h:260-265): boost-style hash combine. <c>std::hash</c> for integral values is the
+    /// identity function on MSVC.
+    /// </summary>
+    public static void CombineSeedWithValueHash(ref uint seed, uint value)
+    {
+        unchecked
+        {
+            seed ^= value + 0x9e3779b9u + (seed << 6) + (seed >> 2);
+        }
+    }
+
+    /// <summary>
     /// <c>Rand::Shuffle( std::vector&lt;T&gt; &amp; vec )</c> (rand.h:184-187) /
     /// <c>Rand::shuffle( first, last, CurrentThreadRandomDevice() )</c> (rand.h:135-158):
     /// Fisher-Yates shuffle with the thread local random device.
@@ -193,7 +206,15 @@ public sealed class RandQueue
     }
 
     /// <summary><c>Rand::Queue::Get</c> (rand.h:246-249, rand.cpp:121-144).</summary>
-    public int Get()
+    public int Get() => GetInternal((uint max) => Rand.Get(0u, max));
+
+    /// <summary><c>Rand::Queue::GetWithSeed( seed )</c> (rand.h:251-254): deterministic weighted pick.</summary>
+    public int GetWithSeed(uint seed) => GetInternal((uint max) => Rand.GetWithSeed(0u, max, seed));
+
+    /// <summary><c>Rand::Queue::Size()</c> (rand.h:241-244).</summary>
+    public int Size => _items.Count;
+
+    private int GetInternal(Func<uint, uint> randomFunc)
     {
         if (_items.Count == 0)
         {
@@ -208,7 +229,7 @@ public sealed class RandQueue
 
         System.Diagnostics.Debug.Assert(sum > 0);
 
-        uint rand = Rand.Get(0u, sum - 1);
+        uint rand = randomFunc(sum - 1);
         foreach ((int value, uint weight) in _items)
         {
             if (rand < weight)

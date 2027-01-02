@@ -85,6 +85,22 @@ public sealed partial class World
     /// <summary><c>World::CountCapturedObject</c> (world.h:438-441).</summary>
     public uint CountCapturedObject(Mp2ObjectType obj, PlayerColor color) => CapturedObjects.GetCount(obj, color);
 
+    /// <summary><c>World::CountCapturedMines( const int type, const PlayerColor color )</c> (world.cpp:802-814).</summary>
+    public uint CountCapturedMines(int type, PlayerColor color)
+    {
+        switch (type)
+        {
+            case Resource.WOOD:
+                return CountCapturedObject(Mp2ObjectType.Sawmill, color);
+            case Resource.MERCURY:
+                return CountCapturedObject(Mp2ObjectType.AlchemistLab, color);
+            default:
+                break;
+        }
+
+        return CapturedObjects.GetCountMines(type, color);
+    }
+
     /// <summary><c>World::ColorCapturedObject</c> (world.h:446-449).</summary>
     public PlayerColor ColorCapturedObject(int index) => CapturedObjects.GetColor(index);
 

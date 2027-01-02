@@ -1,3 +1,4 @@
+using FHeroes2.Assets.Localization;
 using FHeroes2.Game.Maps;
 
 namespace FHeroes2.Game;
@@ -8,7 +9,7 @@ namespace FHeroes2.Game;
 /// needed by the adventure map object catalog (<c>populateAdventureArtifacts</c>,
 /// map_object_info.cpp:3825-3873) are ported here; the remaining methods come with M5 (Artifact).
 /// </summary>
-public sealed partial class Artifact
+public partial class Artifact
 {
     // artifact.h:56-67 ArtLevel.
     public const int ArtNone = 0;
@@ -147,6 +148,44 @@ public sealed partial class Artifact
     private const byte ArtRndDisabled = 0x01;
     private const byte ArtRndUsed = 0x02;
 
+    /// <summary><c>fheroes2::ResetArtifactStats</c> (artifact.cpp:1163-1166).</summary>
+    public static void ResetArtifactStats()
+    {
+        Array.Fill(ArtifactGlobalStatus, (byte)0);
+    }
+
+    /// <summary><c>fheroes2::ExcludeArtifactFromRandom( const int artifactID )</c> (artifact.cpp:1168-1175).</summary>
+    public static void ExcludeArtifactFromRandom(int artifactId)
+    {
+        if (artifactId < 0 || artifactId >= ARTIFACT_COUNT)
+        {
+            return;
+        }
+
+        ArtifactGlobalStatus[artifactId] |= ArtRndDisabled;
+    }
+
+    /// <summary><c>fheroes2::isPriceOfLoyaltyArtifact( const int artifactID )</c> (artifact.cpp:1177-1180).</summary>
+    public static bool IsPriceOfLoyaltyArtifact(int artifactId)
+        => artifactId >= SPELL_SCROLL && artifactId <= SPADE_NECROMANCY;
+
+    /// <summary><c>GoldInsteadArtifact( const MP2::MapObjectType objectType )</c> (artifact.cpp:1144-1161).</summary>
+    public static uint GoldInsteadArtifact(Mp2ObjectType objectType) => objectType switch
+    {
+        Mp2ObjectType.Skeleton or Mp2ObjectType.TreasureChest or Mp2ObjectType.ShipwreckSurvivor => 1000,
+        Mp2ObjectType.SeaChest => 1500,
+        Mp2ObjectType.Graveyard => 2000,
+        Mp2ObjectType.Shipwreck => 5000,
+        _ => 0,
+    };
+
+    /// <summary><c>Artifact::getDiscoveryDescription( const Artifact & )</c> (artifact.cpp:559-562).</summary>
+    public static string GetDiscoveryDescription(Artifact art, GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return text.GetText(ArtifactInfo.GetArtifactData(art.Id).UntranslatedDiscoveryEventDescription ?? string.Empty);
+    }
+
     /// <summary><c>Artifact::Rand( ArtLevel lvl )</c> (artifact.cpp:488-516).</summary>
     public static int Rand(int lvl)
     {
@@ -224,22 +263,297 @@ public sealed partial class Artifact
         return new Artifact(UNKNOWN);
     }
 
-    /// <summary><c>Artifact::id</c> (artifact.h:42): clamped like the constructor (artifact.cpp:95-97).</summary>
-    public int Id { get; }
+    /// <summary><c>Artifact::id</c> (artifact.h:275): clamped like the constructor (artifact.cpp:95-97).</summary>
+    public int Id { get; private set; }
 
-    /// <summary><c>extraInfo</c> (artifact.h:47): the spell carried by a Spell Scroll (SETSP: extraInfo[0] + 1).</summary>
-    public int SpellId;
+    /// <summary>
+    /// <c>extraInfo</c> (artifact.h:278): dynamic configuration such as the spell carried by a
+    /// Spell Scroll (extraInfo[0]) and the usage count of an ADD_FREE_SPELL artifact (extraInfo[1]).
+    /// </summary>
+    private readonly int[] _extraInfo = new int[2];
 
-    /// <summary><c>Artifact::SetSpell</c> (artifact.h:270-282): only meaningful for SPELL_SCROLL.</summary>
-    public void SetSpell(int spellId) => SpellId = spellId;
-
-    /// <summary><c>Artifact::getSpellId()</c> (artifact.h:264-267).</summary>
-    public int GetSpellId() => Id == SPELL_SCROLL ? SpellId : 0;
-
-    /// <summary><c>Artifact( int32_t art = UNKNOWN )</c> (artifact.cpp:95-107).</summary>
+    /// <summary><c>Artifact( int32_t art = UNKNOWN )</c> (artifact.cpp:95-106).</summary>
     public Artifact(int art = UNKNOWN)
     {
         Id = art > UNKNOWN && art < ARTIFACT_COUNT ? art : UNKNOWN;
+
+        // artifact.cpp:98-105: ADD_FREE_SPELL artifacts carry their spell and usage count in extraInfo.
+        foreach (ArtifactBonus bonus in ArtifactInfo.GetArtifactData(Id).Bonuses)
+        {
+            if (bonus.Type == ArtifactBonusType.ADD_FREE_SPELL)
+            {
+                _extraInfo[0] = bonus.Value;
+                _extraInfo[1] = bonus.ExtraValue;
+                break;
+            }
+        }
+    }
+
+    /// <summary><c>Artifact::operator==</c> / <c>operator!=</c> (artifact.h:198-206): compares ids.</summary>
+    public static bool operator ==(Artifact? left, Artifact? right)
+    {
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+
+        if (left is null || right is null)
+        {
+            return false;
+        }
+
+        return left.Id == right.Id;
+    }
+
+    public static bool operator !=(Artifact? left, Artifact? right) => !(left == right);
+
+    public override bool Equals(object? obj) => obj is Artifact other && Id == other.Id;
+
+    public override int GetHashCode() => Id;
+
+    /// <summary><c>Artifact::Reset()</c> (artifact.h:225-229).</summary>
+    public virtual void Reset()
+    {
+        Id = UNKNOWN;
+        _extraInfo[0] = 0;
+        _extraInfo[1] = 0;
+    }
+
+    /// <summary>Copies the artifact part of <c>operator=</c> used by <c>UltimateArtifact::Set</c> (artifact_ultimate.cpp:30-34).</summary>
+    protected void CopyFrom(Artifact other)
+    {
+        Id = other.Id;
+        _extraInfo[0] = other._extraInfo[0];
+        _extraInfo[1] = other._extraInfo[1];
+    }
+
+    /// <summary>C++ value semantics for <c>Artifact</c> copies (bag slots, <c>exchangeArtifacts</c>).</summary>
+    public Artifact Clone()
+    {
+        Artifact copy = new(Id);
+        copy._extraInfo[0] = _extraInfo[0];
+        copy._extraInfo[1] = _extraInfo[1];
+        return copy;
+    }
+
+    /// <summary><c>Artifact::containsCurses</c> (artifact.h:215-218).</summary>
+    public bool ContainsCurses() => ArtifactInfo.GetArtifactData(Id).Curses.Count != 0;
+
+    /// <summary><c>Artifact::IndexSprite32</c> (artifact.h:237-244): artfx.icn index.</summary>
+    public uint IndexSprite32() => Id == UNKNOWN ? 255u : (uint)(Id - 1);
+
+    /// <summary><c>Artifact::IndexSprite64</c> (artifact.h:247-250): artifact.icn index.</summary>
+    public uint IndexSprite64() => (uint)Id;
+
+    /// <summary><c>Artifact::GetDescription()</c> (artifact.h:262-265).</summary>
+    public string GetDescription(GameText? text = null)
+        => ArtifactInfo.GetArtifactData(Id).GetDescription(_extraInfo[0], _extraInfo[1], text);
+
+    /// <summary><c>Artifact::SetSpell( const int spellId )</c> (artifact.cpp:404-435).</summary>
+    public void SetSpell(int spellId)
+    {
+        if (Id != SPELL_SCROLL)
+        {
+            // This method must be called only for Spell Scroll artifact.
+            return;
+        }
+
+        switch (spellId)
+        {
+            case Spell.RANDOM:
+                _extraInfo[0] = Spell.GetRandomSpell((int)Core.Random.Rand.Get(1, 5));
+                break;
+            case Spell.RANDOM1:
+                _extraInfo[0] = Spell.GetRandomSpell(1);
+                break;
+            case Spell.RANDOM2:
+                _extraInfo[0] = Spell.GetRandomSpell(2);
+                break;
+            case Spell.RANDOM3:
+                _extraInfo[0] = Spell.GetRandomSpell(3);
+                break;
+            case Spell.RANDOM4:
+                _extraInfo[0] = Spell.GetRandomSpell(4);
+                break;
+            case Spell.RANDOM5:
+                _extraInfo[0] = Spell.GetRandomSpell(5);
+                break;
+            default:
+                _extraInfo[0] = spellId;
+                break;
+        }
+    }
+
+    /// <summary><c>Artifact::getSpellId()</c> (artifact.cpp:437-458).</summary>
+    public int GetSpellId()
+    {
+        foreach (ArtifactBonus bonus in ArtifactInfo.GetArtifactData(Id).Bonuses)
+        {
+            if (bonus.Type == ArtifactBonusType.ADD_SPELL)
+            {
+                int spellId = bonus.Value;
+                if (spellId == Spell.NONE)
+                {
+                    spellId = _extraInfo[0];
+                }
+
+                return spellId;
+            }
+
+            if (bonus.Type == ArtifactBonusType.ADD_FREE_SPELL)
+            {
+                return _extraInfo[0];
+            }
+        }
+
+        return Spell.NONE;
+    }
+
+    /// <summary><c>Artifact::getUsageCount()</c> (artifact.cpp:460-470): only for limited-use artifacts.</summary>
+    public int GetUsageCount()
+    {
+        foreach (ArtifactBonus bonus in ArtifactInfo.GetArtifactData(Id).Bonuses)
+        {
+            if (bonus.Type == ArtifactBonusType.ADD_FREE_SPELL)
+            {
+                return _extraInfo[1];
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary><c>Artifact::decreaseUsageCount()</c> (artifact.cpp:472-486).</summary>
+    public void DecreaseUsageCount()
+    {
+        foreach (ArtifactBonus bonus in ArtifactInfo.GetArtifactData(Id).Bonuses)
+        {
+            if (bonus.Type == ArtifactBonusType.ADD_FREE_SPELL)
+            {
+                if (_extraInfo[1] <= 0)
+                {
+                    // This artifact must be removed!
+                    return;
+                }
+
+                --_extraInfo[1];
+            }
+        }
+    }
+
+    /// <summary><c>Artifact::getArtifactValue()</c> (artifact.cpp:288-401).</summary>
+    public double GetArtifactValue()
+    {
+        double artifactValue = 0;
+        ArtifactData data = ArtifactInfo.GetArtifactData(Id);
+
+        foreach (ArtifactBonus bonus in data.Bonuses)
+        {
+            switch (bonus.Type)
+            {
+                case ArtifactBonusType.GOLD_INCOME:
+                    artifactValue += bonus.Value / 800.0;
+                    break;
+                case ArtifactBonusType.SEA_MOBILITY:
+                    artifactValue += bonus.Value / 500.0;
+                    break;
+                case ArtifactBonusType.LAND_MOBILITY:
+                    artifactValue += bonus.Value / 200.0;
+                    break;
+                case ArtifactBonusType.CURSE_SPELL_COST_REDUCTION_PERCENT:
+                case ArtifactBonusType.BLESS_SPELL_COST_REDUCTION_PERCENT:
+                case ArtifactBonusType.SUMMONING_SPELL_COST_REDUCTION_PERCENT:
+                case ArtifactBonusType.MIND_INFLUENCE_SPELL_COST_REDUCTION_PERCENT:
+                case ArtifactBonusType.COLD_SPELL_DAMAGE_REDUCTION_PERCENT:
+                case ArtifactBonusType.FIRE_SPELL_DAMAGE_REDUCTION_PERCENT:
+                case ArtifactBonusType.LIGHTNING_SPELL_DAMAGE_REDUCTION_PERCENT:
+                case ArtifactBonusType.ELEMENTAL_SPELL_DAMAGE_REDUCTION_PERCENT:
+                case ArtifactBonusType.HYPNOTIZE_SPELL_EXTRA_EFFECTIVENESS_PERCENT:
+                case ArtifactBonusType.COLD_SPELL_EXTRA_EFFECTIVENESS_PERCENT:
+                case ArtifactBonusType.FIRE_SPELL_EXTRA_EFFECTIVENESS_PERCENT:
+                case ArtifactBonusType.LIGHTNING_SPELL_EXTRA_EFFECTIVENESS_PERCENT:
+                case ArtifactBonusType.RESURRECT_SPELL_EXTRA_EFFECTIVENESS_PERCENT:
+                case ArtifactBonusType.SUMMONING_SPELL_EXTRA_EFFECTIVENESS_PERCENT:
+                    artifactValue += bonus.Value / 50.0;
+                    break;
+                case ArtifactBonusType.NECROMANCY_SKILL:
+                case ArtifactBonusType.SURRENDER_COST_REDUCTION_PERCENT:
+                    artifactValue += bonus.Value / 10.0;
+                    break;
+                case ArtifactBonusType.EVERY_COMBAT_SPELL_DURATION:
+                case ArtifactBonusType.SPELL_POINTS_DAILY_GENERATION:
+                    artifactValue += bonus.Value / 2.0;
+                    break;
+                case ArtifactBonusType.CURSE_SPELL_IMMUNITY:
+                case ArtifactBonusType.HYPNOTIZE_SPELL_IMMUNITY:
+                case ArtifactBonusType.DEATH_SPELL_IMMUNITY:
+                case ArtifactBonusType.BERSERK_SPELL_IMMUNITY:
+                case ArtifactBonusType.BLIND_SPELL_IMMUNITY:
+                case ArtifactBonusType.PARALYZE_SPELL_IMMUNITY:
+                case ArtifactBonusType.HOLY_SPELL_IMMUNITY:
+                case ArtifactBonusType.DISPEL_SPELL_IMMUNITY:
+                case ArtifactBonusType.ENDLESS_AMMUNITION:
+                case ArtifactBonusType.NO_SHOOTING_PENALTY:
+                case ArtifactBonusType.VIEW_MONSTER_INFORMATION:
+                case ArtifactBonusType.ADD_SPELL:
+                case ArtifactBonusType.EXTRA_CATAPULT_SHOTS:
+                case ArtifactBonusType.ADD_FREE_SPELL:
+                    artifactValue += 1;
+                    break;
+                case ArtifactBonusType.MAXIMUM_MORALE:
+                case ArtifactBonusType.DISABLE_ALL_SPELL_COMBAT_CASTING:
+                case ArtifactBonusType.MAXIMUM_LUCK:
+                    artifactValue += 3;
+                    break;
+                case ArtifactBonusType.KNOWLEDGE_SKILL:
+                case ArtifactBonusType.ATTACK_SKILL:
+                case ArtifactBonusType.DEFENSE_SKILL:
+                case ArtifactBonusType.SPELL_POWER_SKILL:
+                case ArtifactBonusType.MORALE:
+                case ArtifactBonusType.LUCK:
+                case ArtifactBonusType.AREA_REVEAL_DISTANCE:
+                case ArtifactBonusType.CRYSTAL_INCOME:
+                case ArtifactBonusType.MERCURY_INCOME:
+                case ArtifactBonusType.ORE_INCOME:
+                case ArtifactBonusType.GEMS_INCOME:
+                case ArtifactBonusType.WOOD_INCOME:
+                case ArtifactBonusType.SULFUR_INCOME:
+                case ArtifactBonusType.SEA_BATTLE_LUCK_BOOST:
+                case ArtifactBonusType.SEA_BATTLE_MORALE_BOOST:
+                    artifactValue += bonus.Value;
+                    break;
+                case ArtifactBonusType.NONE:
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        foreach (ArtifactCurse curse in data.Curses)
+        {
+            switch (curse.Type)
+            {
+                case ArtifactCurseType.GOLD_PENALTY:
+                    artifactValue -= curse.Value / 200.0;
+                    break;
+                case ArtifactCurseType.COLD_SPELL_EXTRA_DAMAGE_PERCENT:
+                case ArtifactCurseType.FIRE_SPELL_EXTRA_DAMAGE_PERCENT:
+                    artifactValue -= curse.Value / 100.0;
+                    break;
+                case ArtifactCurseType.NO_JOINING_ARMIES:
+                case ArtifactCurseType.UNDEAD_MORALE_PENALTY:
+                    artifactValue -= 1;
+                    break;
+                case ArtifactCurseType.MORALE:
+                case ArtifactCurseType.SPELL_POWER_SKILL:
+                    artifactValue -= curse.Value;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return artifactValue;
     }
 
     /// <summary><c>Artifact::isValid()</c> (artifact.h:220-223).</summary>

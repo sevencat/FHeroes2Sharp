@@ -222,6 +222,24 @@ public static class GameSettingsDialog
     }
 
     /// <summary>
+    /// Routes a <see cref="SelectedWindow"/> value: <see cref="SelectedWindow.AudioSettings"/>
+    /// opens <see cref="AudioSettingsDialog"/> (dialog_game_settings.cpp:235
+    /// <c>saveConfiguration |= Dialog::openAudioSettingsDialog( false )</c>); the other states use
+    /// <see cref="ApplyState"/>.
+    /// </summary>
+    public static bool HandleSelection(Settings settings, SelectedWindow state, IcnAssets? assets = null, Sprite? display = null, bool fromAdventureMap = false)
+    {
+        if (state == SelectedWindow.AudioSettings && assets is not null && display is not null)
+        {
+            AudioSettingsDialog.DrawDialog(assets, display, settings);
+            _ = fromAdventureMap;
+            return false;
+        }
+
+        return ApplyState(settings, state);
+    }
+
+    /// <summary>
     /// The right-click help overlay texts per option (dialog_game_settings.cpp:151-175):
     /// returns (title, body) or null when the point hits no option.
     /// </summary>

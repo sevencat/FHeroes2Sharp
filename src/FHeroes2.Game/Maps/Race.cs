@@ -68,6 +68,14 @@ public static class Race
         _ => 58u,
     };
 
+    /// <summary><c>Race::isMagicalRace( race )</c> (race.cpp:110-124): Sorceress, Warlock, Wizard and Necromancer.</summary>
+    public static bool IsMagicalRace(int race) => race switch
+    {
+        KNGT or BARB => false,
+        SORC or WRLK or WZRD or NECR => true,
+        _ => false,
+    };
+
     /// <summary><c>Race::Rand()</c> (race.cpp:90-108): <c>Rand::Get( 1, 6 )</c> mapped to a race.</summary>
     public static int Rand(Core.Random.Pcg32? random = null)
     {
@@ -82,6 +90,40 @@ public static class Race
             _ => NECR,
         };
     }
+
+    /// <summary><c>Race::isEvilRace( const int race )</c> (race.cpp:126-148).</summary>
+    public static bool IsEvilRace(int race) => race switch
+    {
+        BARB or WRLK or NECR => true,
+        KNGT or SORC or WZRD or MULT or RAND => false,
+        _ => false,
+    };
+
+    /// <summary><c>Race::getNextRace( const int race )</c> (race.cpp:214-240).</summary>
+    public static int GetNextRace(int race) => race switch
+    {
+        KNGT => BARB,
+        BARB => SORC,
+        SORC => WRLK,
+        WRLK => WZRD,
+        WZRD => NECR,
+        NECR => RAND,
+        RAND => KNGT,
+        _ => NONE,
+    };
+
+    /// <summary><c>Race::getPreviousRace( const int race )</c> (race.cpp:242-252).</summary>
+    public static int GetPreviousRace(int race) => race switch
+    {
+        KNGT => RAND,
+        BARB => KNGT,
+        SORC => BARB,
+        WRLK => SORC,
+        WZRD => WRLK,
+        NECR => WZRD,
+        RAND => NECR,
+        _ => NONE,
+    };
 
     /// <summary><c>Race::IndexToRace( index )</c> (race.cpp:150-174).</summary>
     public static int IndexToRace(int index) => index switch

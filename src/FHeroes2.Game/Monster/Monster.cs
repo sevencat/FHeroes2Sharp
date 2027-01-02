@@ -83,6 +83,149 @@ public static class Monster
     public const int RandomMonsterLevel3 = 70;
     public const int RandomMonsterLevel4 = 71;
     public const int MonsterCount = 72;
+
+    // Castle dwelling bit flags (castle.h:94-104) used by Monster::FromDwelling.
+    public const uint DWELLING_MONSTER1 = 0x00100000;
+    public const uint DWELLING_MONSTER2 = 0x00200000;
+    public const uint DWELLING_MONSTER3 = 0x00400000;
+    public const uint DWELLING_MONSTER4 = 0x00800000;
+    public const uint DWELLING_MONSTER5 = 0x01000000;
+    public const uint DWELLING_MONSTER6 = 0x02000000;
+    public const uint DWELLING_UPGRADE2 = 0x04000000;
+    public const uint DWELLING_UPGRADE3 = 0x08000000;
+    public const uint DWELLING_UPGRADE4 = 0x10000000;
+    public const uint DWELLING_UPGRADE5 = 0x20000000;
+    public const uint DWELLING_UPGRADE6 = 0x40000000;
+    public const uint DWELLING_UPGRADE7 = 0x80000000;
+
+    /// <summary>
+    /// <c>Monster::FromDwelling( race, dwelling )</c> (monster.cpp:338-570): the monster of a
+    /// race dwelling; Unknown when the race or dwelling is not valid.
+    /// </summary>
+    public static MonsterInstance FromDwelling(int race, uint dwelling) => dwelling switch
+    {
+        DWELLING_MONSTER1 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Peasant),
+            Maps.Race.BARB => new MonsterInstance(Goblin),
+            Maps.Race.SORC => new MonsterInstance(Sprite),
+            Maps.Race.WRLK => new MonsterInstance(Centaur),
+            Maps.Race.WZRD => new MonsterInstance(Halfling),
+            Maps.Race.NECR => new MonsterInstance(Skeleton),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_MONSTER2 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Archer),
+            Maps.Race.BARB => new MonsterInstance(Orc),
+            Maps.Race.SORC => new MonsterInstance(Dwarf),
+            Maps.Race.WRLK => new MonsterInstance(Gargoyle),
+            Maps.Race.WZRD => new MonsterInstance(Boar),
+            Maps.Race.NECR => new MonsterInstance(Zombie),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_UPGRADE2 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Ranger),
+            Maps.Race.BARB => new MonsterInstance(OrcChief),
+            Maps.Race.SORC => new MonsterInstance(BattleDwarf),
+            Maps.Race.WRLK => new MonsterInstance(Gargoyle),
+            Maps.Race.WZRD => new MonsterInstance(Boar),
+            Maps.Race.NECR => new MonsterInstance(MutantZombie),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_MONSTER3 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Pikeman),
+            Maps.Race.BARB => new MonsterInstance(Wolf),
+            Maps.Race.SORC => new MonsterInstance(Elf),
+            Maps.Race.WRLK => new MonsterInstance(Griffin),
+            Maps.Race.WZRD => new MonsterInstance(IronGolem),
+            Maps.Race.NECR => new MonsterInstance(Mummy),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_UPGRADE3 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(VeteranPikeman),
+            Maps.Race.BARB => new MonsterInstance(Wolf),
+            Maps.Race.SORC => new MonsterInstance(GrandElf),
+            Maps.Race.WRLK => new MonsterInstance(Griffin),
+            Maps.Race.WZRD => new MonsterInstance(SteelGolem),
+            Maps.Race.NECR => new MonsterInstance(RoyalMummy),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_MONSTER4 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Swordsman),
+            Maps.Race.BARB => new MonsterInstance(Ogre),
+            Maps.Race.SORC => new MonsterInstance(Druid),
+            Maps.Race.WRLK => new MonsterInstance(Minotaur),
+            Maps.Race.WZRD => new MonsterInstance(Roc),
+            Maps.Race.NECR => new MonsterInstance(Vampire),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_UPGRADE4 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(MasterSwordsman),
+            Maps.Race.BARB => new MonsterInstance(OgreLord),
+            Maps.Race.SORC => new MonsterInstance(GreaterDruid),
+            Maps.Race.WRLK => new MonsterInstance(MinotaurKing),
+            Maps.Race.WZRD => new MonsterInstance(Roc),
+            Maps.Race.NECR => new MonsterInstance(VampireLord),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_MONSTER5 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Cavalry),
+            Maps.Race.BARB => new MonsterInstance(Troll),
+            Maps.Race.SORC => new MonsterInstance(Unicorn),
+            Maps.Race.WRLK => new MonsterInstance(Hydra),
+            Maps.Race.WZRD => new MonsterInstance(Mage),
+            Maps.Race.NECR => new MonsterInstance(Lich),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_UPGRADE5 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Champion),
+            Maps.Race.BARB => new MonsterInstance(WarTroll),
+            Maps.Race.SORC => new MonsterInstance(Unicorn),
+            Maps.Race.WRLK => new MonsterInstance(Hydra),
+            Maps.Race.WZRD => new MonsterInstance(Archmage),
+            Maps.Race.NECR => new MonsterInstance(PowerLich),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_MONSTER6 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Paladin),
+            Maps.Race.BARB => new MonsterInstance(Cyclops),
+            Maps.Race.SORC => new MonsterInstance(Phoenix),
+            Maps.Race.WRLK => new MonsterInstance(GreenDragon),
+            Maps.Race.WZRD => new MonsterInstance(Giant),
+            Maps.Race.NECR => new MonsterInstance(BoneDragon),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_UPGRADE6 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Crusader),
+            Maps.Race.BARB => new MonsterInstance(Cyclops),
+            Maps.Race.SORC => new MonsterInstance(Phoenix),
+            Maps.Race.WRLK => new MonsterInstance(RedDragon),
+            Maps.Race.WZRD => new MonsterInstance(Titan),
+            Maps.Race.NECR => new MonsterInstance(BoneDragon),
+            _ => new MonsterInstance(Unknown),
+        },
+        DWELLING_UPGRADE7 => race switch
+        {
+            Maps.Race.KNGT => new MonsterInstance(Crusader),
+            Maps.Race.BARB => new MonsterInstance(Cyclops),
+            Maps.Race.SORC => new MonsterInstance(Phoenix),
+            Maps.Race.WRLK => new MonsterInstance(BlackDragon),
+            Maps.Race.WZRD => new MonsterInstance(Titan),
+            Maps.Race.NECR => new MonsterInstance(BoneDragon),
+            _ => new MonsterInstance(Unknown),
+        },
+        _ => new MonsterInstance(Unknown),
+    };
 }
 
 /// <summary>
@@ -122,8 +265,23 @@ public readonly struct MonsterInstance
     /// <summary><c>Monster::GetDefense()</c> (monster.cpp:121-124): <c>battleStats.defense</c>.</summary>
     public uint GetDefense() => MonsterInfo.GetMonsterData(Id).BattleStats.Defense;
 
+    /// <summary><c>Monster::GetDamageMin()</c> (monster.h:182-185): <c>battleStats.damageMin</c>.</summary>
+    public uint GetDamageMin() => MonsterInfo.GetMonsterData(Id).BattleStats.DamageMin;
+
+    /// <summary><c>Monster::GetDamageMax()</c> (monster.h:187-190): <c>battleStats.damageMax</c>.</summary>
+    public uint GetDamageMax() => MonsterInfo.GetMonsterData(Id).BattleStats.DamageMax;
+
+    /// <summary><c>Monster::GetHitPoints()</c> (monster.h:194-197): <c>battleStats.hp</c>.</summary>
+    public uint GetHitPoints() => MonsterInfo.GetMonsterData(Id).BattleStats.Hp;
+
+    /// <summary><c>Monster::GetSpeed()</c> (monster.h:199-202): <c>battleStats.speed</c>.</summary>
+    public uint GetSpeed() => MonsterInfo.GetMonsterData(Id).BattleStats.Speed;
+
     /// <summary><c>Monster::GetShots()</c> (monster.cpp:141-144): <c>battleStats.shots</c>.</summary>
     public uint GetShots() => MonsterInfo.GetMonsterData(Id).BattleStats.Shots;
+
+    /// <summary><c>Monster::isAllowUpgrade()</c> (monster.h:257-260): <c>id != GetUpgrade().id</c>.</summary>
+    public bool IsAllowUpgrade() => Id != GetUpgrade().Id;
 
     /// <summary><c>Monster::isArchers()</c> (monster.h:252-255): <c>GetShots() &gt; 0</c>.</summary>
     public bool IsArchers() => GetShots() > 0;

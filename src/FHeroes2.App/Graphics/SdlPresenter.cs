@@ -121,6 +121,9 @@ internal sealed class SdlPresenter : IDisposable
 
     public Size LogicalSize { get; }
 
+    /// <summary>The palette currently applied to the surface (<c>_palette</c>).</summary>
+    public Palette CurrentPalette => _palette;
+
     public bool IsPaletteMode => _paletteMode;
 
     public bool IsFullscreen =>

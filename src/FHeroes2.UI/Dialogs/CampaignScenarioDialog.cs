@@ -3,8 +3,10 @@ using FHeroes2.Assets.Fonts;
 using FHeroes2.Assets.Icn;
 using FHeroes2.Assets.Localization;
 using FHeroes2.Core.Geometry;
+using FHeroes2.Core.Audio;
 using FHeroes2.Core.Imaging;
 using FHeroes2.Game;
+using FHeroes2.Game.Audio;
 using FHeroes2.Game.Campaign;
 using FHeroes2.UI.Buttons;
 
@@ -803,16 +805,25 @@ public static class CampaignScenarioDialog
         return currentDifficulty;
     }
 
-    /// <summary>
-    /// <c>playCampaignMusic</c> (game_campaign.cpp:899-925). The audio manager is not ported yet
-    /// (M10), so this only documents the two tracks the reference starts:
-    /// <c>MUS::ROLAND_CAMPAIGN_SCREEN</c> for Roland and the four Price of Loyalty campaigns,
-    /// <c>MUS::ARCHIBALD_CAMPAIGN_SCREEN</c> for Archibald.
-    /// </summary>
+    /// <summary><c>playCampaignMusic</c> (game_campaign.cpp:899-925).</summary>
     private static void PlayCampaignMusic(int campaignId)
     {
-        // TODO(M10): AudioManager::PlayMusicAsync( MUS::ROLAND_CAMPAIGN_SCREEN / ARCHIBALD_CAMPAIGN_SCREEN,
-        // Music::PlaybackMode::REWIND_AND_PLAY_INFINITE ).
-        _ = campaignId;
+        switch (campaignId)
+        {
+            case CampaignID.ROLAND_CAMPAIGN:
+            case CampaignID.PRICE_OF_LOYALTY_CAMPAIGN:
+            case CampaignID.DESCENDANTS_CAMPAIGN:
+            case CampaignID.WIZARDS_ISLE_CAMPAIGN:
+            case CampaignID.VOYAGE_HOME_CAMPAIGN:
+                AudioManager.PlayMusicAsync(Mus.ROLAND_CAMPAIGN_SCREEN, Music.PlaybackMode.RewindAndPlayInfinite);
+                break;
+            case CampaignID.ARCHIBALD_CAMPAIGN:
+                AudioManager.PlayMusicAsync(Mus.ARCHIBALD_CAMPAIGN_SCREEN, Music.PlaybackMode.RewindAndPlayInfinite);
+                break;
+            default:
+                // Implementing a new campaign? Add a new case!
+                System.Diagnostics.Debug.Assert(false);
+                break;
+        }
     }
 }

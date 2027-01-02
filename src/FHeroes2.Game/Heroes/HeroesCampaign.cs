@@ -32,11 +32,6 @@ public sealed partial class Heroes
         _experience += additionalExperience;
     }
 
-    // Skill::Primary (heroes.h: skill.h:162-167). The fields mirror Skill::Primary::attack /
-    // defense / power / knowledge (heroes.h:660-663); _knowledge lives in Heroes.cs.
-    private int _attack;
-    private int _defense;
-    private int _power;
     private int _portrait;
     private uint _experience;
 
@@ -196,7 +191,7 @@ public sealed partial class Heroes
         }
 
         // heroes.cpp:1439-1443: assemble artifact sets and notify the player.
-        List<int> assembledArtifacts = _bagArtifacts.AssembleArtifactSetIfPossible();
+        List<ArtifactSetData> assembledArtifacts = _bagArtifacts.AssembleArtifactSetIfPossible();
         _ = assembledArtifacts;
 
         // heroes.cpp:1446-1449: jail heroes do not scout.
@@ -340,10 +335,10 @@ public sealed partial class Heroes
         _portrait = input._portrait;
         _race = input._race;
 
-        for (int i = 0; i < _secondarySkillLevels.Length; ++i)
+        _secondarySkills = new Skill.SecSkills();
+        foreach (Skill.Secondary sourceSkill in input._secondarySkills.ToVector())
         {
-            _secondarySkillLevels[i] = input._secondarySkillLevels[i];
-            _secondarySkillValues[i] = input._secondarySkillValues[i];
+            _secondarySkills.AddSkill(new Skill.Secondary(sourceSkill.SkillId, sourceSkill.LevelValue));
         }
 
         _army.Assign(input._army);

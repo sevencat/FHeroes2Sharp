@@ -6,7 +6,7 @@ namespace FHeroes2.Game;
 /// <c>Artifact::GetName</c> (fheroes2 <c>src/fheroes2/resource/artifact.cpp:108-111</c>) and the
 /// artifact names of <c>artifact_info.cpp:44-625</c> (<c>fheroes2::ArtifactData::untranslatedName</c>).
 /// </summary>
-public sealed partial class Artifact
+public partial class Artifact
 {
     /// <summary><c>Artifact::GetID</c> (artifact.h:205-208).</summary>
     public int GetID() => Id;

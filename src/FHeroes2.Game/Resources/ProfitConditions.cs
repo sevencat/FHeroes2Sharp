@@ -1,3 +1,5 @@
+using FHeroes2.Game.Maps;
+
 namespace FHeroes2.Game;
 
 /// <summary>
@@ -8,6 +10,81 @@ namespace FHeroes2.Game;
 /// </summary>
 public static class ProfitConditions
 {
+    /// <summary><c>ProfitConditions::FromBuilding( uint32_t building, int race )</c> (profit.cpp:42-60).</summary>
+    public static Funds FromBuilding(uint building, int race)
+    {
+        switch (building)
+        {
+            case BuildingType.BUILD_CASTLE:
+                return new Funds { Gold = 1000 };
+            case BuildingType.BUILD_TENT:
+            case BuildingType.BUILD_STATUE:
+                return new Funds { Gold = 250 };
+            case BuildingType.BUILD_SPEC:
+                if (race == Race.WRLK)
+                {
+                    return new Funds { Gold = 500 };
+                }
+
+                break;
+            default:
+                break;
+        }
+
+        return new Funds();
+    }
+
+    /// <summary><c>ProfitConditions::FromArtifact( int artifact )</c> (profit.cpp:62-96): daily income and gold penalty of an artifact.</summary>
+    public static Funds FromArtifact(int artifact)
+    {
+        ArtifactData data = ArtifactInfo.GetArtifactData(artifact);
+        Funds cost = new();
+
+        foreach (ArtifactBonus bonus in data.Bonuses)
+        {
+            switch (bonus.Type)
+            {
+                case ArtifactBonusType.GOLD_INCOME:
+                    cost.Gold += bonus.Value;
+                    break;
+                case ArtifactBonusType.WOOD_INCOME:
+                    cost.Wood += bonus.Value;
+                    break;
+                case ArtifactBonusType.ORE_INCOME:
+                    cost.Ore += bonus.Value;
+                    break;
+                case ArtifactBonusType.MERCURY_INCOME:
+                    cost.Mercury += bonus.Value;
+                    break;
+                case ArtifactBonusType.GEMS_INCOME:
+                    cost.Gems += bonus.Value;
+                    break;
+                case ArtifactBonusType.SULFUR_INCOME:
+                    cost.Sulfur += bonus.Value;
+                    break;
+                case ArtifactBonusType.CRYSTAL_INCOME:
+                    cost.Crystal += bonus.Value;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        foreach (ArtifactCurse curse in data.Curses)
+        {
+            switch (curse.Type)
+            {
+                case ArtifactCurseType.GOLD_PENALTY:
+                    cost.Gold -= curse.Value;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return cost;
+    }
+
     /// <summary><c>ProfitConditions::FromMine</c> (profit.cpp:98-122).</summary>
     public static Funds FromMine(int type)
     {

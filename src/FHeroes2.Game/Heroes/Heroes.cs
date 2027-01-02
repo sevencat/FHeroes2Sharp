@@ -13,7 +13,92 @@ namespace FHeroes2.Game;
 /// </summary>
 public abstract class HeroBase : MapPosition
 {
+    /// <summary><c>HeroBase::UNDEFINED</c> / <c>CAPTAIN</c> / <c>HEROES</c> (heroes_base.h:75-80).</summary>
+    public const int UNDEFINED = 0;
+    public const int CAPTAIN = 1;
+    public const int HEROES = 2;
+
     protected readonly Army _army = new();
+
+    // Skill::Primary fields (skill.h:226-229): attack / defense / power / knowledge.
+    protected int _attack;
+    protected int _defense;
+    protected int _power;
+    protected int _knowledge;
+
+    /// <summary><c>HeroBase::HeroBase( type, race )</c> (heroes_base.cpp:49-53).</summary>
+    protected HeroBase(int type, int race)
+    {
+        LoadDefaults(type, race);
+    }
+
+    /// <summary><c>HeroBase::LoadDefaults( type, race )</c> (heroes_base.cpp:55-84).</summary>
+    public void LoadDefaults(int type, int race)
+    {
+        if ((Race.ALL & race) == 0)
+        {
+            return;
+        }
+
+        // Fixed default primary skills.
+        Skill.Primary primary = new();
+        primary.LoadDefaults(type, race);
+        _attack = primary.Attack;
+        _defense = primary.Defense;
+        _power = primary.Power;
+        _knowledge = primary.Knowledge;
+
+        // Fixed default spell.
+        int spell = Skill.Primary.GetInitialSpell(race);
+        switch (type)
+        {
+            case CAPTAIN:
+                SpellBookActivate();
+                if (spell != Spell.NONE)
+                {
+                    AppendSpellToBook(spell, true);
+                }
+
+                break;
+            case HEROES:
+                if (spell != Spell.NONE)
+                {
+                    SpellBookActivate();
+                    AppendSpellToBook(spell, true);
+                }
+
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary><c>HeroBase::SpellBookActivate()</c> (heroes_base.cpp:206-209).</summary>
+    public bool SpellBookActivate()
+    {
+        if (HaveSpellBook())
+        {
+            return false;
+        }
+
+        return _bagArtifacts.PushArtifact(new Artifact(Artifact.MAGIC_BOOK));
+    }
+
+    /// <summary><c>HeroBase::SpellBookDeactivate()</c> (heroes_base.cpp:211-219).</summary>
+    public void SpellBookDeactivate()
+    {
+        _bagArtifacts.RemoveArtifact(new Artifact(Artifact.MAGIC_BOOK));
+        _spellBook.Clear();
+    }
+
+    /// <summary><c>HeroBase::GetType()</c> (heroes_base.h:100), the hero base kind: CAPTAIN or HEROES.</summary>
+    public new virtual int GetType() => UNDEFINED;
+
+    /// <summary><c>HeroBase::isCaptain()</c> (heroes_base.cpp:86-89).</summary>
+    public bool IsCaptain() => GetType() == CAPTAIN;
+
+    /// <summary><c>HeroBase::isHeroes()</c> (heroes_base.cpp:91-94).</summary>
+    public bool IsHeroes() => GetType() == HEROES;
     private readonly HashSet<int> _spellBook = [];
     protected readonly BagArtifacts _bagArtifacts = new();
     private bool _hasSpellBook;
@@ -78,9 +163,12 @@ public abstract class HeroBase : MapPosition
     /// <summary>
     /// <c>HeroBase::HaveSpell( const Spell &amp;, skipBag = false )</c> (heroes_base.cpp:187-190):
     /// <c>HaveSpellBook() &amp;&amp; ( _spellBook.isPresentSpell( spell ) || ( !skipBag &amp;&amp; _bagArtifacts.ContainSpell( spell.GetID() ) ) )</c>.
-    /// The spell scroll artifacts belong to M5.1.
     /// </summary>
-    public bool HaveSpell(int spellId) => HaveSpellBook() && _spellBook.Contains(spellId);
+    public bool HaveSpell(int spellId, bool skipBag = false)
+        => HaveSpellBook() && (_spellBook.Contains(spellId) || (!skipBag && _bagArtifacts.ContainSpell(spellId)));
+
+    /// <summary><c>HeroBase::getMagicBookSpells()</c> (heroes_base.h:140-143): the spells stored in the spell book.</summary>
+    public IReadOnlySet<int> GetMagicBookSpells() => _spellBook;
 
     public void AddSpell(int spellId) => _spellBook.Add(spellId);
 
@@ -105,6 +193,12 @@ public abstract class HeroBase : MapPosition
     public abstract bool MayCastAdventureSpells();
 
     public abstract bool IsFriends(PlayerColor color);
+
+    /// <summary><c>HeroBase::isValid()</c> (heroes_base.h:88 pure virtual).</summary>
+    public abstract bool IsValid();
+
+    /// <summary><c>HeroBase::GetRace()</c> (heroes_base.h / Skill::Primary::GetRace).</summary>
+    public abstract int GetRace();
 
     /// <summary><c>Control::isControlAI</c> (players.h:105-108).</summary>
     public bool IsControlAI() => (PlayerControl.AI & Players.GetPlayerControl(GetColor())) != 0;
@@ -287,6 +381,9 @@ public sealed partial class Heroes : HeroBase
     /// <summary><c>Heroes::HEROES_COUNT</c> (heroes.h:185).</summary>
     public const int HEROES_COUNT = 73;
 
+    /// <summary><c>Heroes::maxNumOfSecSkills</c> (heroes.h:85): maximum number of secondary skills.</summary>
+    public const int MaxNumOfSecSkills = 8;
+
     // Heroes::* mode bits (heroes.h:190-225 BitModes).
     public const uint SHIPMASTER = 0x00000001;
     public const uint SPELLCASTED = 0x00000004;
@@ -306,28 +403,76 @@ public sealed partial class Heroes : HeroBase
     private PlayerColor _color = PlayerColor.NONE;
     private uint _modes;
     private Mp2ObjectType _objectTypeUnderHero = Mp2ObjectType.None;
-    private readonly int[] _secondarySkillLevels = new int[SecondarySkill.ESTATES + 1];
-    private readonly uint[] _secondarySkillValues = new uint[SecondarySkill.ESTATES + 1];
+    private Skill.SecSkills _secondarySkills = new();
     private uint _maxMovePointsOnLand;
     private uint _maxMovePointsOnWater;
     private Point _patrolCenter = new(-1, -1);
     private uint _patrolDistance;
     private uint _dimensionDoorsUsed;
     private bool _isFullBagArtifacts;
-    private int _knowledge;
     private string _name;
 
+    // heroes.h:284: heroFrameCountPerTile. The hero animation uses 9 frames per map tile.
+    public const int HeroFrameCountPerTile = 9;
+
+    // heroes_move.cpp:54: heroMoveStep (pixels per animation frame).
+    private const int HeroMoveStep = 4;
+
+    // heroes.h:792-794, 796, 809: rendering state of the hero on the adventure map.
+    private int _direction = Direction.RIGHT;
+    private int _spriteIndex = 18;
+    private Point _offset;
+    private int _attackedMonsterTileIndex = -1;
+
     public Heroes(int id, int race)
+        : base(HeroBase.HEROES, race)
     {
         _id = id;
         _race = race;
         _portrait = id;
         _experience = GetStartingXp();
         _name = GetDefaultName(id);
+        _secondarySkills = new Skill.SecSkills(race);
 
-        // heroes.cpp:254-274: the starting secondary skills (Skill::SecSkills(race)) and the
-        // default army (Army::Reset(true)) depend on the faction table and the hero commander,
-        // which arrive with M5.1.
+        // heroes.h:776: Army _army{ this } binds the hero as the commander.
+        _army.SetCommander(this);
+        _army.Reset(true);
+
+        // Add to the debug hero a lot of stuff (heroes.cpp:255-281).
+        if (_id == DEBUG_HERO)
+        {
+            _army.Clean();
+            _army.JoinTroop(Monster.BlackDragon, 2, false);
+            _army.JoinTroop(Monster.RedDragon, 3, false);
+
+            _secondarySkills = new Skill.SecSkills();
+            _secondarySkills.AddSkill(new Skill.Secondary(Skill.Secondary.PATHFINDING, Skill.Level.ADVANCED));
+            _secondarySkills.AddSkill(new Skill.Secondary(Skill.Secondary.LOGISTICS, Skill.Level.ADVANCED));
+            _secondarySkills.AddSkill(new Skill.Secondary(Skill.Secondary.SCOUTING, Skill.Level.BASIC));
+            _secondarySkills.AddSkill(new Skill.Secondary(Skill.Secondary.MYSTICISM, Skill.Level.BASIC));
+
+            PickupArtifact(new Artifact(Artifact.STEALTH_SHIELD));
+            PickupArtifact(new Artifact(Artifact.DRAGON_SWORD));
+            PickupArtifact(new Artifact(Artifact.NOMAD_BOOTS_MOBILITY));
+            PickupArtifact(new Artifact(Artifact.TRAVELER_BOOTS_MOBILITY));
+            PickupArtifact(new Artifact(Artifact.TRUE_COMPASS_MOBILITY));
+
+            _experience = 777;
+            SetSpellPoints(120);
+
+            // This hero has all the spells in his spell book.
+            foreach (int spellId in Spell.GetAllSpellIdsSuitableForSpellBook(-1))
+            {
+                AppendSpellToBook(spellId, true);
+            }
+        }
+
+        if (GetSpellPoints() == 0)
+        {
+            SetSpellPoints(GetMaxSpellPoints());
+        }
+
+        SetMovePoints(GetMaxMovePoints(false));
     }
 
     /// <summary><c>Heroes::getDefaultName( const int heroId )</c> (heroes.cpp:236-241): <c>_( defaultHeroNames[heroId] )</c>.</summary>
@@ -351,13 +496,118 @@ public sealed partial class Heroes : HeroBase
     public int GetID() => _id;
 
     /// <summary><c>Heroes::GetRace</c> (heroes.h:324).</summary>
-    public int GetRace() => _race;
+    public override int GetRace() => _race;
+
+    /// <summary><c>Heroes::GetType()</c> (heroes.cpp:843-846): <c>HeroBase::HEROES</c>.</summary>
+    public override int GetType() => HEROES;
+
+    /// <summary><c>Heroes::GetDirection()</c> (heroes.h:528-531).</summary>
+    public int GetDirection() => _direction;
+
+    /// <summary><c>Heroes::setDirection( directionToSet )</c> (heroes.h:533-539).</summary>
+    public void SetDirection(int directionToSet)
+    {
+        if (directionToSet != Direction.UNKNOWN)
+        {
+            _direction = directionToSet;
+        }
+    }
+
+    /// <summary><c>Heroes::GetSpriteIndex()</c> (heroes.h:587-590).</summary>
+    public int GetSpriteIndex() => _spriteIndex;
+
+    /// <summary><c>Heroes::SetSpriteIndex( index )</c> (heroes.h:593-596).</summary>
+    public void SetSpriteIndex(int index) => _spriteIndex = index;
+
+    /// <summary><c>Heroes::SetOffset( offset )</c> (heroes.h:598-601).</summary>
+    public void SetOffset(Point offset) => _offset = offset;
+
+    /// <summary>
+    /// <c>Heroes::getCurrentPixelOffset()</c> (heroes_move.cpp:479-510): the pixel shift of the
+    /// hero while moving from one tile to the next.
+    /// </summary>
+    public Point GetCurrentPixelOffset()
+    {
+        if (_spriteIndex >= 45)
+        {
+            return default;
+        }
+
+        int frame = _spriteIndex % HeroFrameCountPerTile;
+        if (frame > 0)
+        {
+            --frame;
+        }
+
+        if (frame == 0)
+        {
+            return _offset;
+        }
+
+        Point realOffset = _offset;
+
+        if ((_direction & Direction.LEFT_COL) != 0)
+        {
+            realOffset = new Point(realOffset.X - (HeroMoveStep * frame), realOffset.Y);
+        }
+        else if ((_direction & Direction.RIGHT_COL) != 0)
+        {
+            realOffset = new Point(realOffset.X + (HeroMoveStep * frame), realOffset.Y);
+        }
+
+        if ((_direction & Direction.TOP_ROW) != 0)
+        {
+            realOffset = new Point(realOffset.X, realOffset.Y - (HeroMoveStep * frame));
+        }
+        else if ((_direction & Direction.BOTTOM_ROW) != 0)
+        {
+            realOffset = new Point(realOffset.X, realOffset.Y + (HeroMoveStep * frame));
+        }
+
+        return realOffset;
+    }
+
+    /// <summary>
+    /// <c>Heroes::isMoveEnabled()</c> (heroes.cpp:1652-1655):
+    /// <c>Modes( ENABLEMOVE ) &amp;&amp; _path.isValidForMovement() &amp;&amp; _path.hasAllowedSteps()</c>.
+    /// </summary>
+    /// <remarks>
+    /// The <c>Route::Path</c> state (<c>_path</c>, route.h:80-260) is ported with the hero
+    /// movement task (M5.2, heroes_move.cpp); until then only the mode bit is evaluated.
+    /// </remarks>
+    public bool IsMoveEnabled() => Modes(ENABLEMOVE);
+
+    /// <summary><c>Heroes::isInDeepOcean()</c> (heroes_move.cpp:190-203).</summary>
+    public bool IsInDeepOcean()
+    {
+        // Maximum number of hero steps per cell is 9 so we check if the hero moved more than half.
+        bool isHeroMovedHalfOfCell = _spriteIndex < 45 && (_spriteIndex % HeroFrameCountPerTile) > 4;
+        int tileIndex = isHeroMovedHalfOfCell && MapIndex.IsValidDirection(GetIndex(), _direction)
+            ? MapIndex.GetDirectionIndex(GetIndex(), _direction)
+            : GetIndex();
+
+        foreach (int nearbyIndex in MapIndex.GetAroundIndexes(tileIndex))
+        {
+            if (!World.Get().GetTile(nearbyIndex).IsWater())
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary><c>Heroes::GetAttackedMonsterTileIndex()</c> (heroes.h:669-671).</summary>
+    public int GetAttackedMonsterTileIndex() => _attackedMonsterTileIndex;
+
+    /// <summary><c>Heroes::SetAttackedMonsterTileIndex( tileIndex )</c> (heroes.h:674-677).</summary>
+    public void SetAttackedMonsterTileIndex(int tileIndex) => _attackedMonsterTileIndex = tileIndex;
 
     /// <summary><c>Heroes::isValidId</c> (heroes.h:723-726): <c>heroId &gt; UNKNOWN &amp;&amp; heroId &lt; HEROES_COUNT</c>.</summary>
     public static bool IsValidId(int heroId) => heroId > UNKNOWN && heroId < HEROES_COUNT;
 
     /// <summary><c>Heroes::isValid</c> (heroes.cpp:1943-1946).</summary>
-    public bool IsValid() => IsValidId(_id);
+    public override bool IsValid() => IsValidId(_id);
 
     /// <summary><c>Heroes::GetColor</c> (heroes.h:326).</summary>
     public override PlayerColor GetColor() => _color;
@@ -365,20 +615,28 @@ public sealed partial class Heroes : HeroBase
     /// <summary><c>ColorBase::SetColor</c> (color.h:158-161).</summary>
     public void SetColor(PlayerColor color) => _color = color;
 
-    /// <summary>
-    /// <c>Heroes::GetLevelSkill( skill )</c> (heroes.cpp:1880-1893): the skill level (0..3).
-    /// The secondary skill table (<c>Skill::SecSkills</c>) is ported in M5.1; until then the
-    /// levels / values are stored directly by <see cref="SetSecondarySkill"/>.
-    /// </summary>
-    public override int GetLevelSkill(int skill) => _secondarySkillLevels[skill];
+    /// <summary><c>Heroes::GetLevelSkill( skill )</c> (heroes.cpp:1880-1893): the skill level (0..3).</summary>
+    public override int GetLevelSkill(int skill) => _secondarySkills.GetLevel(skill);
 
     /// <summary><c>Heroes::GetSecondarySkillValue( skill )</c> (heroes.cpp:1895-1905).</summary>
-    public override uint GetSecondarySkillValue(int skill) => _secondarySkillValues[skill];
+    public override uint GetSecondarySkillValue(int skill) => _secondarySkills.GetValue(skill);
+
+    /// <summary><c>Heroes::HasSecondarySkill( const int skill )</c> (heroes.cpp:1721-1724).</summary>
+    public bool HasSecondarySkill(int skill) => Skill.Level.NONE != _secondarySkills.GetLevel(skill);
+
+    /// <summary><c>Heroes::GetCountArtifacts</c> (heroes.h:477-480).</summary>
+    public uint GetCountArtifacts() => _bagArtifacts.CountArtifacts();
+
+    /// <summary><c>Heroes::GetVisionsDistance()</c> (heroes.cpp:1800-1803): always 8.</summary>
+    public static uint GetVisionsDistance() => 8;
+
+    /// <summary>The hero's <c>Skill::SecSkills</c> set (heroes.h:774).</summary>
+    public Skill.SecSkills GetSecondarySkills() => _secondarySkills;
 
     public void SetSecondarySkill(int skill, int level, uint value)
     {
-        _secondarySkillLevels[skill] = level;
-        _secondarySkillValues[skill] = value;
+        _ = value;
+        _secondarySkills.AddSkill(new Skill.Secondary(skill, level));
     }
 
     /// <summary><c>Heroes::GetMaxSpellPoints</c> (heroes.cpp:966-969): <c>10 * GetKnowledge()</c>.</summary>
@@ -390,12 +648,71 @@ public sealed partial class Heroes : HeroBase
     public override Kingdom GetKingdom() => World.Get().GetKingdom(GetColor());
 
     /// <summary>
-    /// <c>Heroes::GetMaxMovePoints( const bool onWater )</c> (heroes.cpp:971-1030). The movement
-    /// point calculation (slowest troop speed, Logistics / Navigation skill, artifact bonuses,
-    /// lighthouses, Stables) belongs to M5.1; the pathfinder only compares the value.
+    /// <c>Heroes::GetMaxMovePoints( const bool onWater )</c> (heroes.cpp:971-1030): the base
+    /// movement points from the slowest troop / water flag, the Logistics / Navigation skill and
+    /// the captured lighthouse bonus. Artifact bonuses and Stables are added with their data
+    /// layers (M5.1d / M5.1g).
     /// </summary>
-    public uint GetMaxMovePoints(bool onWater) => onWater ? _maxMovePointsOnWater : _maxMovePointsOnLand;
+    public uint GetMaxMovePoints(bool onWater)
+    {
+        uint result = 0;
 
+        if (onWater)
+        {
+            // Initial mobility on water does not depend on the composition of the army.
+            result = 1500;
+            result = UpdateMovementPoints(result, Skill.Secondary.NAVIGATION);
+            result += 500 * World.Get().CountCapturedObject(Mp2ObjectType.Lighthouse, GetColor());
+        }
+        else
+        {
+            // Initial mobility on land depends on the speed of the slowest army unit.
+            Troop? troop = _army.GetSlowestTroop();
+            if (troop is not null)
+            {
+                result = troop.GetSpeed() switch
+                {
+                    SpeedType.VERYSLOW => 1000,
+                    SpeedType.SLOW => 1100,
+                    SpeedType.AVERAGE => 1200,
+                    SpeedType.FAST => 1300,
+                    SpeedType.VERYFAST => 1400,
+                    SpeedType.ULTRAFAST => 1500,
+                    _ => 0,
+                };
+            }
+
+            result = UpdateMovementPoints(result, Skill.Secondary.LOGISTICS);
+        }
+
+        return result;
+    }
+
+    /// <summary><c>Heroes::_updateMovementPoints( movePoints, skill )</c> (heroes.cpp:1781-1799).</summary>
+    private uint UpdateMovementPoints(uint movePoints, int skill)
+    {
+        int level = GetLevelSkill(skill);
+        if (level == Skill.Level.NONE)
+        {
+            return movePoints;
+        }
+
+        uint skillValue = GetSecondarySkillValue(skill);
+
+        if (skillValue == 33)
+        {
+            return movePoints * 4 / 3;
+        }
+
+        if (skillValue == 66)
+        {
+            return movePoints * 5 / 3;
+        }
+
+        return movePoints + (skillValue * movePoints / 100);
+    }
+
+    /// <summary>Backward-compatible override hook kept for tests; the reference computes the value.</summary>
     public void SetMaxMovePoints(uint onLand, uint onWater)
     {
         _maxMovePointsOnLand = onLand;

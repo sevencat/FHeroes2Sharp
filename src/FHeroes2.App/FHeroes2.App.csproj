@@ -43,6 +43,16 @@
     <None Include="..\..\ref\fh2\SDL2.dll" Link="SDL2.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\SDL2.dll')" />
     <None Include="..\..\ref\fh2\SDL2_image.dll" Link="SDL2_image.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\SDL2_image.dll')" />
     <None Include="..\..\ref\fh2\SDL2_mixer.dll" Link="SDL2_mixer.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\SDL2_mixer.dll')" />
+    <!-- Codec dependencies of SDL2_mixer.dll (MP3 / OGG / FLAC / Opus / zlib). -->
+    <None Include="..\..\ref\fh2\FLAC.dll" Link="FLAC.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\FLAC.dll')" />
+    <None Include="..\..\ref\fh2\FLAC++.dll" Link="FLAC++.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\FLAC++.dll')" />
+    <None Include="..\..\ref\fh2\mpg123.dll" Link="mpg123.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\mpg123.dll')" />
+    <None Include="..\..\ref\fh2\ogg.dll" Link="ogg.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\ogg.dll')" />
+    <None Include="..\..\ref\fh2\opus.dll" Link="opus.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\opus.dll')" />
+    <None Include="..\..\ref\fh2\vorbis.dll" Link="vorbis.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\vorbis.dll')" />
+    <None Include="..\..\ref\fh2\vorbisenc.dll" Link="vorbisenc.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\vorbisenc.dll')" />
+    <None Include="..\..\ref\fh2\vorbisfile.dll" Link="vorbisfile.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\vorbisfile.dll')" />
+    <None Include="..\..\ref\fh2\zlib1.dll" Link="zlib1.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\ref\fh2\zlib1.dll')" />
   </ItemGroup>
 
   <!-- Bundled, redistributable fonts only (SIL OFL). Game assets are never copied. -->

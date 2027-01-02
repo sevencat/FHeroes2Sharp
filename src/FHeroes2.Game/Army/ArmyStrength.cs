@@ -39,6 +39,12 @@ public sealed class Troop
     /// <summary><c>Troop::isEmpty()</c> (army_troop.h:99-102).</summary>
     public bool IsEmpty() => !IsValid();
 
+    /// <summary><c>Troop::isMonster( mons )</c> (army_troop.cpp:34-37).</summary>
+    public bool IsMonster(int monsterId) => GetId() == monsterId;
+
+    /// <summary><c>Troop::SetCount( count )</c> (army_troop.h:69-72).</summary>
+    public void SetCount(uint count) => _count = count;
+
     /// <summary><c>Troop::Set( const Monster &amp; mons, const uint32_t count )</c> (army_troop.cpp:46-49, 40-44).</summary>
     public void Set(int monsterId, uint count)
     {
@@ -60,8 +66,23 @@ public sealed class Troop
         _count = 0;
     }
 
+    /// <summary><c>Troop::GetHitPoints()</c> (army_troop.cpp:61-64): <c>Monster::GetHitPoints() * _count</c>.</summary>
+    public uint GetHitPoints() => GetMonster().GetHitPoints() * _count;
+
+    /// <summary><c>Troop::GetDamageMin()</c> (army_troop.cpp:66-69): <c>Monster::GetDamageMin() * _count</c>.</summary>
+    public uint GetDamageMin() => GetMonster().GetDamageMin() * _count;
+
+    /// <summary><c>Troop::GetDamageMax()</c> (army_troop.cpp:71-74): <c>Monster::GetDamageMax() * _count</c>.</summary>
+    public uint GetDamageMax() => GetMonster().GetDamageMax() * _count;
+
+    /// <summary><c>Troop::GetSpeed()</c> (army_troop.cpp:148-151): <c>Monster::GetSpeed()</c>.</summary>
+    public uint GetSpeed() => GetMonster().GetSpeed();
+
     /// <summary><c>Troop::GetStrength()</c> (army_troop.cpp:76-79): <c>GetMonsterStrength() * _count</c>.</summary>
     public double GetStrength() => GetMonster().GetMonsterStrength() * _count;
+
+    /// <summary><c>Troop::GetMonsterStrength()</c> (monster.h:297): the single monster strength.</summary>
+    public double GetMonsterStrength() => GetMonster().GetMonsterStrength();
 
     /// <summary><c>Troop::GetStrengthWithBonus( bonusAttack, bonusDefense )</c> (army_troop.cpp:81-86).</summary>
     public double GetStrengthWithBonus(int bonusAttack, int bonusDefense)
@@ -71,6 +92,12 @@ public sealed class Troop
         MonsterInstance monster = GetMonster();
         return monster.GetMonsterStrength((int)monster.GetAttack() + bonusAttack, (int)monster.GetDefense() + bonusDefense) * _count;
     }
+
+    /// <summary><c>Troop::isAllowUpgrade()</c> (monster.h:257-260) through the monster upgrade table.</summary>
+    public bool IsAllowUpgrade() => GetMonster().IsAllowUpgrade();
+
+    /// <summary><c>Troop::Upgrade()</c> (monster.h:168-171): replaces the monster id by its upgraded form.</summary>
+    public void Upgrade() => _id = GetMonster().GetUpgrade().Id;
 }
 
 /// <summary>

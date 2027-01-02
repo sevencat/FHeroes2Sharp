@@ -40,4 +40,13 @@ public static class Game
 
     /// <summary><c>Game::GetKingdomColors</c> (game.cpp:451-454): <c>Settings::Get().GetPlayers().GetColors()</c>.</summary>
     public static int GetKingdomColors() => Settings.Get().GetPlayers().GetColors();
+
+    /// <summary><c>Game::maps_animation_frame</c> (game.cpp:67).</summary>
+    private static uint _mapsAnimationFrame;
+
+    /// <summary><c>Game::getAdventureMapAnimationIndex</c> (game.cpp:184-187).</summary>
+    public static uint GetAdventureMapAnimationIndex() => _mapsAnimationFrame;
+
+    /// <summary><c>Game::updateAdventureMapAnimationIndex</c> (game.cpp:189-192).</summary>
+    public static void UpdateAdventureMapAnimationIndex() => ++_mapsAnimationFrame;
 }

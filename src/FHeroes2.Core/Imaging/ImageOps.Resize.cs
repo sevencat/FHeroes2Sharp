@@ -157,6 +157,21 @@ public static partial class ImageOps
 
     private static byte[] RgbGamePalette => _rgbGamePalette ?? throw new InvalidOperationException("The game palette was not set; call ImageOps.SetRgbGamePalette(KB.PAL) first.");
 
+    /// <summary>
+    /// <c>getNormalizedRGBGamePalette()</c> (image_palette.cpp:87-99): the 8-bit RGB game palette
+    /// derived from the 6-bit KB.PAL (including the static copies of the cycling slots), or
+    /// <see langword="null"/> when <see cref="SetRgbGamePalette"/> has not been called.
+    /// </summary>
+    public static byte[]? GetNormalizedRgbGamePalette()
+    {
+        if (_rgbGamePalette is null)
+        {
+            return null;
+        }
+
+        return Palette.FromGamePalette(_rgbGamePalette).ToRaw();
+    }
+
     /// <summary><c>SubpixelResize( in, ..., out, ... )</c> (image.cpp:2995-3236): corner-aligned bilinear resize.</summary>
     public static void SubpixelResizeRegion(Sprite input, int inX, int inY, int widthRoiIn, int heightRoiIn, Sprite output, int outX, int outY, int widthRoiOut, int heightRoiOut)
     {

@@ -254,6 +254,31 @@ public sealed class CapturedObjects : SortedDictionary<int, CapturedObject>
         return result;
     }
 
+    /// <summary><c>CapturedObjects::GetCountMines( const int resourceType, const PlayerColor ownerColor )</c> (world.cpp:200-219).</summary>
+    public uint GetCountMines(int resourceType, PlayerColor ownerColor)
+    {
+        uint count = 0;
+        World world = World.Get();
+
+        foreach (KeyValuePair<int, CapturedObject> pair in this)
+        {
+            CapturedObject captured = pair.Value;
+            if (captured.ObjectType != Mp2ObjectType.Mine || captured.Color != ownerColor)
+            {
+                continue;
+            }
+
+            if (resourceType != MapsTilesHelper.GetDailyIncomeObjectResources(world.GetTile(pair.Key)).GetFirstValidResource().Type)
+            {
+                continue;
+            }
+
+            ++count;
+        }
+
+        return count;
+    }
+
     /// <summary><c>CapturedObjects::ResetColor</c> (world.cpp:262-273).</summary>
     public void ResetColor(PlayerColor color)
     {

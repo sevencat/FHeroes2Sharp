@@ -59,6 +59,44 @@ public static class Resource
         }
     }
 
+    /// <summary><c>Resource::getDescription()</c> (resource.cpp:359-364).</summary>
+    public static string GetDescription(GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return text.GetText("There are seven resources in Heroes 2, used to build and improves castles, purchase troops and recruit heroes. Gold is the most common, required for virtually everything. Wood and ore are used for most buildings. Gems, Mercury, Sulfur and Crystal are rare magical resources used for the most powerful creatures and buildings.");
+    }
+
+    /// <summary>
+    /// <c>Resource::CalculateEventResourceUpdate( const Funds & currentFunds, const Funds & eventFunds )</c>
+    /// (resource.cpp:469-474).
+    /// </summary>
+    public static Funds CalculateEventResourceUpdate(Funds currentFunds, Funds eventFunds)
+    {
+        Funds funds = currentFunds + eventFunds;
+        funds.Trim();
+        return funds - currentFunds;
+    }
+
+    /// <summary>
+    /// <c>Resource::forEach( const T resources, const F & fn )</c> (resource.h:172-212): iterates
+    /// over the single-bit resource flags in ascending bit order.
+    /// </summary>
+    public static void ForEach(int resources, Action<int> fn)
+    {
+        foreach (int item in AllBits)
+        {
+            int resItem = resources & item;
+            if (resItem == 0)
+            {
+                continue;
+            }
+
+            fn(resItem);
+        }
+    }
+
+    private static readonly int[] AllBits = [WOOD, MERCURY, ORE, SULFUR, CRYSTAL, GEMS, GOLD];
+
     /// <summary><c>Resource::GetIndexSprite</c> (resource.cpp:366-389).</summary>
     public static byte GetIndexSprite(int resource) => resource switch
     {
@@ -112,6 +150,18 @@ public static class Resource
     };
 }
 
+/// <summary><c>struct Cost</c> (fheroes2 <c>src/fheroes2/resource/resource.h:37-46</c>).</summary>
+public struct Cost
+{
+    public ushort Gold;
+    public byte Wood;
+    public byte Mercury;
+    public byte Ore;
+    public byte Sulfur;
+    public byte Crystal;
+    public byte Gems;
+}
+
 /// <summary>
 /// <c>Funds</c> (fheroes2 <c>src/fheroes2/resource/resource.h:64-136</c>,
 /// <c>resource.cpp</c>): the seven resource amounts of an event / reward.
@@ -125,6 +175,37 @@ public struct Funds
     public int Crystal;
     public int Gems;
     public int Gold;
+
+    /// <summary>
+    /// <c>Funds( const int32_t _ore, const int32_t _wood, const int32_t _mercury,
+    /// const int32_t _sulfur, const int32_t _crystal, const int32_t _gems, const int32_t _gold )</c>
+    /// (resource.h:68-78).
+    /// </summary>
+    public Funds(int ore, int wood, int mercury, int sulfur, int crystal, int gems, int gold)
+    {
+        Wood = wood;
+        Mercury = mercury;
+        Ore = ore;
+        Sulfur = sulfur;
+        Crystal = crystal;
+        Gems = gems;
+        Gold = gold;
+    }
+
+    /// <summary><c>explicit Funds( const Cost & cost )</c> (resource.h:82-92).</summary>
+    public Funds(Cost cost)
+    {
+        Wood = cost.Wood;
+        Mercury = cost.Mercury;
+        Ore = cost.Ore;
+        Sulfur = cost.Sulfur;
+        Crystal = cost.Crystal;
+        Gems = cost.Gems;
+        Gold = cost.Gold;
+    }
+
+    /// <summary>C++ <c>Funds::operator=( const Cost & cost )</c> (resource.cpp:164-175).</summary>
+    public static implicit operator Funds(Cost cost) => new(cost);
 
     /// <summary><c>Funds::Funds( const int type, const uint32_t count )</c> (resource.cpp:58-88).</summary>
     public Funds(int type, uint count)
@@ -172,6 +253,175 @@ public struct Funds
         Gems = a.Gems + b.Gems,
         Gold = a.Gold + b.Gold,
     };
+
+    // C++ Funds::operator+=( const Funds & ) (resource.cpp:192-203) is a compound assignment and
+    // cannot be overloaded in C#; use `a = a + b`.
+
+    /// <summary><c>Funds::operator-( const Funds & )</c> (resource.cpp:205-218).</summary>
+    public static Funds operator -(Funds a, Funds b) => new()
+    {
+        Wood = a.Wood - b.Wood,
+        Mercury = a.Mercury - b.Mercury,
+        Ore = a.Ore - b.Ore,
+        Sulfur = a.Sulfur - b.Sulfur,
+        Crystal = a.Crystal - b.Crystal,
+        Gems = a.Gems - b.Gems,
+        Gold = a.Gold - b.Gold,
+    };
+
+    // C++ Funds::operator-=( const Funds & ) (resource.cpp:220-231): compound assignment, use `a = a - b`.
+
+    /// <summary><c>Funds::operator*( uint32_t mul )</c> (resource.cpp:270-283).</summary>
+    public static Funds operator *(Funds a, uint mul) => new()
+    {
+        Wood = a.Wood * (int)mul,
+        Mercury = a.Mercury * (int)mul,
+        Ore = a.Ore * (int)mul,
+        Sulfur = a.Sulfur * (int)mul,
+        Crystal = a.Crystal * (int)mul,
+        Gems = a.Gems * (int)mul,
+        Gold = a.Gold * (int)mul,
+    };
+
+    // C++ Funds::operator*=( uint32_t mul ) (resource.cpp:302-313): compound assignment, use `a = a * mul`.
+
+    /// <summary><c>Funds::operator/( const int32_t div )</c> (resource.cpp:285-300).</summary>
+    public static Funds operator /(Funds a, int div)
+    {
+        if (div <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(div));
+        }
+
+        return new()
+        {
+            Wood = a.Wood / div,
+            Mercury = a.Mercury / div,
+            Ore = a.Ore / div,
+            Sulfur = a.Sulfur / div,
+            Crystal = a.Crystal / div,
+            Gems = a.Gems / div,
+            Gold = a.Gold / div,
+        };
+    }
+
+    /// <summary><c>Funds::max( const Funds & other )</c> (resource.cpp:233-246).</summary>
+    public readonly Funds Max(Funds other) => new()
+    {
+        Wood = Math.Max(Wood, other.Wood),
+        Mercury = Math.Max(Mercury, other.Mercury),
+        Ore = Math.Max(Ore, other.Ore),
+        Sulfur = Math.Max(Sulfur, other.Sulfur),
+        Crystal = Math.Max(Crystal, other.Crystal),
+        Gems = Math.Max(Gems, other.Gems),
+        Gold = Math.Max(Gold, other.Gold),
+    };
+
+    /// <summary><c>Funds::getLowestQuotient( const Funds & divisor )</c> (resource.cpp:248-268).</summary>
+    public readonly int GetLowestQuotient(Funds divisor)
+    {
+        int result = divisor.Gold != 0 ? Gold / divisor.Gold : Gold;
+
+        void DivisionLambda(int left, int right)
+        {
+            if (right > 0)
+            {
+                int value = left / right;
+                if (value < result)
+                {
+                    result = value;
+                }
+            }
+        }
+
+        DivisionLambda(Wood, divisor.Wood);
+        DivisionLambda(Ore, divisor.Ore);
+        DivisionLambda(Crystal, divisor.Crystal);
+        DivisionLambda(Gems, divisor.Gems);
+        DivisionLambda(Mercury, divisor.Mercury);
+        DivisionLambda(Sulfur, divisor.Sulfur);
+
+        return result;
+    }
+
+    /// <summary>
+    /// <c>Funds::getFirstValidResource()</c> (resource.cpp:538-571): returns the first positive
+    /// resource in wood, ore, mercury, sulfur, crystal, gems, gold order.
+    /// </summary>
+    public readonly (int Type, int Amount) GetFirstValidResource()
+    {
+        if (Wood > 0)
+        {
+            return (Resource.WOOD, Wood);
+        }
+
+        if (Ore > 0)
+        {
+            return (Resource.ORE, Ore);
+        }
+
+        if (Mercury > 0)
+        {
+            return (Resource.MERCURY, Mercury);
+        }
+
+        if (Sulfur > 0)
+        {
+            return (Resource.SULFUR, Sulfur);
+        }
+
+        if (Crystal > 0)
+        {
+            return (Resource.CRYSTAL, Crystal);
+        }
+
+        if (Gems > 0)
+        {
+            return (Resource.GEMS, Gems);
+        }
+
+        if (Gold > 0)
+        {
+            return (Resource.GOLD, Gold);
+        }
+
+        // Should not be reached for valid Funds (reference asserts).
+        return (Resource.UNKNOWN, 0);
+    }
+
+    /// <summary><c>Funds::operator==( const Funds & other )</c> (resource.cpp:315-319).</summary>
+    public static bool operator ==(Funds a, Funds b)
+        => a.Wood == b.Wood && a.Mercury == b.Mercury && a.Ore == b.Ore && a.Sulfur == b.Sulfur
+            && a.Crystal == b.Crystal && a.Gems == b.Gems && a.Gold == b.Gold;
+
+    /// <summary><c>Funds::operator!=</c> (C++20 rewrite of operator==).</summary>
+    public static bool operator !=(Funds a, Funds b) => !(a == b);
+
+    /// <summary><c>Funds::operator>=( const Funds & other )</c> (resource.cpp:321-325).</summary>
+    public static bool operator >=(Funds a, Funds b)
+        => a.Wood >= b.Wood && a.Mercury >= b.Mercury && a.Ore >= b.Ore && a.Sulfur >= b.Sulfur
+            && a.Crystal >= b.Crystal && a.Gems >= b.Gems && a.Gold >= b.Gold;
+
+    /// <summary><c>Funds::operator&lt;( const Funds & other )</c> (resource.h:106-109).</summary>
+    public static bool operator <(Funds a, Funds b) => !(a >= b);
+
+    /// <summary><c>Funds::operator&gt;</c> (C++20 rewrite of operator&lt;).</summary>
+    public static bool operator >(Funds a, Funds b) => b < a;
+
+    /// <summary><c>Funds::operator&lt;=</c> (C++20 rewrite of operator&gt;=).</summary>
+    public static bool operator <=(Funds a, Funds b) => b >= a;
+
+    public readonly bool Equals(Funds other) => this == other;
+
+    public override readonly bool Equals(object? obj) => obj is Funds other && this == other;
+
+    public override readonly int GetHashCode() => HashCode.Combine(Wood, Mercury, Ore, Sulfur, Crystal, Gems, Gold);
+
+    /// <summary><c>Funds::String()</c> (resource.cpp:327-333).</summary>
+    public readonly string String()
+        => $"ore: {Ore}, wood: {Wood}, mercury: {Mercury}, sulfur: {Sulfur}, crystal: {Crystal}, gems: {Gems}, gold: {Gold}";
+
+    public override readonly string ToString() => String();
 
     /// <summary><c>Funds::Get( const int type )</c> (resource.cpp:141-162).</summary>
     public readonly int Get(int type) => type switch

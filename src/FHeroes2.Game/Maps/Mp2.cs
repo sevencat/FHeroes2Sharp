@@ -63,9 +63,11 @@ public static class Mp2
         Mp2ObjectIcnType.ObjnLav3 => "OBJNLAV3.ICN",
         Mp2ObjectIcnType.ObjnMult => "OBJNMULT.ICN",
         Mp2ObjectIcnType.ObjnLav2 => "OBJNLAV2.ICN",
-        Mp2ObjectIcnType.XLoc1 => "X_LOC1.ICN",
-        Mp2ObjectIcnType.XLoc2 => "X_LOC2.ICN",
-        Mp2ObjectIcnType.XLoc3 => "X_LOC3.ICN",
+        // mp2.cpp:163-177: the expansion location tilesets fall back to ICN::UNKNOWN unless
+        // Price of Loyalty support is enabled.
+        Mp2ObjectIcnType.XLoc1 => Settings.Get().IsPriceOfLoyaltySupported() ? "X_LOC1.ICN" : IcnFiles.Unknown,
+        Mp2ObjectIcnType.XLoc2 => Settings.Get().IsPriceOfLoyaltySupported() ? "X_LOC2.ICN" : IcnFiles.Unknown,
+        Mp2ObjectIcnType.XLoc3 => Settings.Get().IsPriceOfLoyaltySupported() ? "X_LOC3.ICN" : IcnFiles.Unknown,
         _ => IcnFiles.Unknown,
     };
 
