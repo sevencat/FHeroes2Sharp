@@ -1,3 +1,5 @@
+using FHeroes2.Assets.Localization;
+
 namespace FHeroes2.Game.Maps;
 
 /// <summary>
@@ -16,6 +18,70 @@ public static class Race
     public const int MULT = 0x40;
     public const int RAND = 0x80;
     public const int ALL = KNGT | BARB | SORC | WRLK | WZRD | NECR;
+
+    /// <summary><c>Race::String</c> (race.cpp:30-57): the translated race name.</summary>
+    public static string String(int race, GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return race switch
+        {
+            KNGT => text.GetText("Knight"),
+            BARB => text.GetText("Barbarian"),
+            SORC => text.GetText("Sorceress"),
+            WRLK => text.GetText("Warlock"),
+            WZRD => text.GetText("Wizard"),
+            NECR => text.GetText("Necromancer"),
+            MULT => text.GetText("Multi"),
+            RAND => text.GetText("race|Random"),
+            _ => text.GetText("race|Neutral"),
+        };
+    }
+
+    /// <summary><c>Race::DoubleLinedString</c> (race.cpp:60-88): the race name for player counts &gt; 4.</summary>
+    public static string DoubleLinedString(int race, GameText? text = null)
+    {
+        text ??= Settings.Get().Text;
+        return race switch
+        {
+            KNGT => text.GetText("doubleLined|Knight"),
+            BARB => text.GetText("doubleLined|Barbarian"),
+            SORC => text.GetText("doubleLined|Sorceress"),
+            WRLK => text.GetText("doubleLined|Warlock"),
+            WZRD => text.GetText("doubleLined|Wizard"),
+            NECR => text.GetText("doubleLined|Necro-\nmancer"),
+            MULT => text.GetText("doubleLinedRace|Multi"),
+            RAND => text.GetText("doubleLinedRace|Random"),
+            _ => text.GetText("doubleLinedRace|Neutral"),
+        };
+    }
+
+    /// <summary><c>Race::getRaceIcnIndex</c> (race.cpp:176-212): the NGEXTRA icon of a race.</summary>
+    public static uint GetRaceIcnIndex(int race, bool isActivePlayer) => race switch
+    {
+        KNGT => isActivePlayer ? 51u : 70u,
+        BARB => isActivePlayer ? 52u : 71u,
+        SORC => isActivePlayer ? 53u : 72u,
+        WRLK => isActivePlayer ? 54u : 73u,
+        WZRD => isActivePlayer ? 55u : 74u,
+        NECR => isActivePlayer ? 56u : 75u,
+        MULT => isActivePlayer ? 57u : 76u,
+        _ => 58u,
+    };
+
+    /// <summary><c>Race::Rand()</c> (race.cpp:90-108): <c>Rand::Get( 1, 6 )</c> mapped to a race.</summary>
+    public static int Rand(Core.Random.Pcg32? random = null)
+    {
+        random ??= new Core.Random.Pcg32();
+        return random.NextInclusive(1, 6) switch
+        {
+            1 => KNGT,
+            2 => BARB,
+            3 => SORC,
+            4 => WRLK,
+            5 => WZRD,
+            _ => NECR,
+        };
+    }
 
     /// <summary><c>Race::IndexToRace( index )</c> (race.cpp:150-174).</summary>
     public static int IndexToRace(int index) => index switch

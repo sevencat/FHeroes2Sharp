@@ -58,6 +58,22 @@ public sealed class StandardWindow
     private readonly bool _hasBackground;
 
     /// <summary>
+    /// <c>Settings::Get().isEvilInterfaceEnabled()</c> (ui_window.cpp:146-343 selects
+    /// SURDRBKE/WINLOSEE/STONEBAK_EVIL for the evil interface). The port reads the same setting;
+    /// tests can pin it with <see cref="IsEvilInterfaceOverride"/>.
+    /// </summary>
+    private static bool? _isEvilInterfaceOverride;
+
+    /// <summary>Test hook: forces the interface style used by the window rendering.</summary>
+    public static bool? IsEvilInterfaceOverride
+    {
+        get => _isEvilInterfaceOverride;
+        set => _isEvilInterfaceOverride = value;
+    }
+
+    private bool _isEvilInterface => _isEvilInterfaceOverride ?? FHeroes2.Game.Settings.Get().IsEvilInterfaceEnabled();
+
+    /// <summary>
     /// <c>StandardWindow( width, height, renderBackground, output )</c> (ui_window.cpp:107-120): a
     /// window centred on the output.
     /// </summary>
@@ -190,7 +206,7 @@ public sealed class StandardWindow
     /// </summary>
     public void Render()
     {
-        bool isEvilInterface = false;
+        bool isEvilInterface = _isEvilInterface;
 
         Sprite horizontalSprite = _assets.GetImage(isEvilInterface ? IcnFiles.Surdrbke : IcnFiles.Surdrbkg, 0);
         Sprite verticalSprite = _assets.GetImage(isEvilInterface ? IcnFiles.Winlosee : IcnFiles.Winlose, 0);

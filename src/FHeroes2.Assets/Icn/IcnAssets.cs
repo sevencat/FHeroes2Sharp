@@ -276,6 +276,54 @@ public sealed class IcnAssets
             // the resources are original, otherwise the S/M/L/X-L/ALL text buttons.
             result = BuildMapSizeButton(icnFileName);
         }
+        else if (string.Equals(icnFileName, IcnFiles.ButtonsNewGameMenuGood, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.ButtonsNewGameMenuEvil, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:1658-1725 (BUTTONS_NEW_GAME_MENU_GOOD) / 1488-1556 (palette swap for EVIL).
+            result = BuildNewGameMenuButtons(icnFileName);
+        }
+        else if (string.Equals(icnFileName, IcnFiles.ButtonMapSelectGood, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:752-759 (generateDefaultImages BUTTON_MAP_SELECT_GOOD).
+            result = BuildMapSelectButton(icnFileName);
+        }
+        else if (string.Equals(icnFileName, IcnFiles.ButtonMapSelectEvil, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:1488-1556 (convertToEvilButtonBackground with GOOD_TO_EVIL_BUTTON).
+            result = BuildPaletteSwappedButtons(IcnFiles.ButtonMapSelectGood);
+        }
+        else if (string.Equals(icnFileName, IcnFiles.DifficultyIconEasy, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.DifficultyIconNormal, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.DifficultyIconHard, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.DifficultyIconExpert, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.DifficultyIconImpossible, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:3993-4041 (processICN ICN::DIFFICULTY_ICON_*).
+            result = BuildDifficultyIcon(icnFileName);
+        }
+        else if (string.Equals(icnFileName, IcnFiles.MetallicBorderedTextboxGood, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:4043-4064 (processICN ICN::METALLIC_BORDERED_TEXTBOX_GOOD).
+            result = BuildMetallicTextboxGood();
+        }
+        else if (string.Equals(icnFileName, IcnFiles.MetallicBorderedTextboxEvil, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:4066-4095 (processICN ICN::METALLIC_BORDERED_TEXTBOX_EVIL).
+            result = BuildMetallicTextboxEvil();
+        }
+        else if (string.Equals(icnFileName, IcnFiles.NgExtra, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:3940-3993 (processICN ICN::NGEXTRA).
+            result = BuildNgExtra();
+        }
+        else if (string.Equals(icnFileName, IcnFiles.BtnNewGm, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.BtnMp, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.BtnHotSt, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(icnFileName, IcnFiles.XLoadCm, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:2786-2830 (processICN BTN*): remove the embedded shadow / background.
+            result = BuildButtonPairIcn(icnFileName);
+        }
         else if (string.Equals(icnFileName, IcnFiles.MapTypeIcon, StringComparison.OrdinalIgnoreCase))
         {
             // game_assets.cpp:3799-3824 (processICN ICN::MAP_TYPE_ICON).
@@ -381,6 +429,383 @@ public sealed class IcnAssets
 
         _generated[icnFileName] = result;
         return result;
+    }
+
+    /// <summary>
+    /// <c>BUTTONS_NEW_GAME_MENU_GOOD</c> (game_assets.cpp:1658-1725): the New Game menu button
+    /// pairs. With the original resources the first three pairs are the BTNNEWGM buttons, the
+    /// BATTLE ONLY / SETTINGS buttons are regenerated, the cancel and hot seat pairs come from
+    /// BTNNEWGM/BTNMP and the player count pairs from BTNHOTST; the evil variant palette-swaps the
+    /// good pairs (game_assets.cpp:1488-1556).
+    /// </summary>
+    private List<Sprite>? BuildNewGameMenuButtons(string name)
+    {
+        bool isEvil = string.Equals(name, IcnFiles.ButtonsNewGameMenuEvil, StringComparison.OrdinalIgnoreCase);
+        if (isEvil)
+        {
+            return BuildPaletteSwappedButtons(IcnFiles.ButtonsNewGameMenuGood);
+        }
+
+        bool hasPol = _bundle.GetDataFromAggFile(IcnFiles.XTrack1).Length > 0;
+        int count = hasPol ? 28 : 24;
+        List<Sprite> sprites = new(count);
+        for (int i = 0; i < count; ++i)
+        {
+            sprites.Add(new Sprite(0, 0));
+        }
+
+        if (UseOriginalResources())
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                sprites[i * 2] = GetImage(IcnFiles.BtnNewGm, i * 2);
+                sprites[(i * 2) + 1] = GetImage(IcnFiles.BtnNewGm, (i * 2) + 1);
+            }
+
+            Sprite first = sprites[0];
+            Core.Geometry.Size buttonSize = new(first.Width - 10, first.Height);
+            ButtonSpriteFactory.MakeButtonSprites(this, out Sprite battleReleased, out Sprite battlePressed, "BATTLE\nONLY", buttonSize, false, IcnFiles.StoneBak);
+            sprites[6] = battleReleased;
+            sprites[7] = battlePressed;
+
+            ButtonSpriteFactory.MakeButtonSprites(this, out Sprite settingsReleased, out Sprite settingsPressed, "SETTINGS", buttonSize, false, IcnFiles.StoneBak);
+            sprites[8] = settingsReleased;
+            sprites[9] = settingsPressed;
+
+            sprites[10] = GetImage(IcnFiles.BtnNewGm, 6);
+            sprites[11] = GetImage(IcnFiles.BtnNewGm, 7);
+            sprites[12] = GetImage(IcnFiles.BtnMp, 0);
+            sprites[13] = GetImage(IcnFiles.BtnMp, 1);
+            for (int i = 0; i < 5; ++i)
+            {
+                sprites[(i + 7) * 2] = GetImage(IcnFiles.BtnHotSt, i * 2);
+                sprites[((i + 7) * 2) + 1] = GetImage(IcnFiles.BtnHotSt, (i * 2) + 1);
+            }
+
+            if (hasPol)
+            {
+                sprites[24] = GetImage(IcnFiles.XLoadCm, 0);
+                sprites[27] = GetImage(IcnFiles.XLoadCm, 3);
+                sprites[26] = GetImage(IcnFiles.XLoadCm, 2);
+                sprites[25] = GetImage(IcnFiles.XLoadCm, 1);
+            }
+
+            return sprites;
+        }
+
+        string[] texts =
+        [
+            "STANDARD\nGAME", "CAMPAIGN\nGAME", "MULTI-\nPLAYER\nGAME", "BATTLE\nONLY", "SETTINGS", "CANCEL",
+            "HOT SEAT", "2 PLAYERS", "3 PLAYERS", "4 PLAYERS", "5 PLAYERS", "6 PLAYERS",
+        ];
+        if (hasPol)
+        {
+            texts = [.. texts, "ORIGINAL\nCAMPAIGN", "EXPANSION\nCAMPAIGN"];
+        }
+
+        return ButtonSpriteFactory.MakeSymmetricBackgroundSprites(this, texts, false, 117);
+    }
+
+    /// <summary>
+    /// <c>BUTTON_MAP_SELECT_GOOD</c> (game_assets.cpp:752-759): the SELECT map button; original
+    /// resources use NGEXTRA frames 64/65, otherwise the text button on the empty map select
+    /// template.
+    /// </summary>
+    private List<Sprite>? BuildMapSelectButton(string name)
+    {
+        if (UseOriginalResources())
+        {
+            return [GetImage(IcnFiles.NgExtra, 64), GetImage(IcnFiles.NgExtra, 65)];
+        }
+
+        ButtonSpriteFactory.GetTextAdaptedSprite(this, out Sprite released, out Sprite pressed, "SELECT", IcnFiles.EmptyMapSelectButton, null);
+        return [released, pressed];
+    }
+
+    /// <summary>
+    /// The palette swap of <c>convertToEvilButtonBackground</c> (game_assets.cpp:534-542): the
+    /// released / pressed pairs of the good ICN recoloured with the GOOD_TO_EVIL_BUTTON palette.
+    /// </summary>
+    private List<Sprite>? BuildPaletteSwappedButtons(string goodName)
+    {
+        int count = GetImageCount(goodName);
+        if (count == 0)
+        {
+            return null;
+        }
+
+        List<Sprite> sprites = new(count);
+        for (int i = 0; i < count; ++i)
+        {
+            Sprite copy = GetImage(goodName, i).Clone();
+            ImageOps.ApplyPalette(copy, PaletteId.GoodToEvilButton);
+            sprites.Add(copy);
+        }
+
+        return sprites;
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for <c>DIFFICULTY_ICON_*</c> (game_assets.cpp:3993-4041): a 65x65 crop of
+    /// NGHSBKG frame 0 at the difficulty icon position (easy 24, normal 101, hard 177, expert 254,
+    /// impossible 331, y 94), plus the evil variant recoloured with GOOD_TO_EVIL_INTERFACE.
+    /// </summary>
+    private List<Sprite>? BuildDifficultyIcon(string name)
+    {
+        int iconOffsetX = name switch
+        {
+            IcnFiles.DifficultyIconEasy => 24,
+            IcnFiles.DifficultyIconNormal => 101,
+            IcnFiles.DifficultyIconHard => 177,
+            IcnFiles.DifficultyIconExpert => 254,
+            IcnFiles.DifficultyIconImpossible => 331,
+            _ => 24,
+        };
+
+        Sprite originalBackground = GetImage(IcnFiles.NghsBkg, 0);
+        if (originalBackground.Width == 0 || originalBackground.Height == 0)
+        {
+            return null;
+        }
+
+        const int iconSideLength = 65;
+        const int iconOffsetY = 94;
+
+        Sprite good = ImageOps.Crop(originalBackground, iconOffsetX, iconOffsetY, iconSideLength, iconSideLength);
+        good.SetPosition(0, 0);
+
+        Sprite evil = good.Clone();
+        ImageOps.ApplyPalette(good, evil, PaletteId.GoodToEvilInterface);
+        return [good, evil];
+    }
+
+    /// <summary><c>METALLIC_BORDERED_TEXTBOX_GOOD</c> (game_assets.cpp:4043-4064).</summary>
+    private List<Sprite>? BuildMetallicTextboxGood()
+    {
+        Sprite originalBackground = GetImage(IcnFiles.NghsBkg, 0);
+        if (originalBackground.Width == 0 || originalBackground.Height == 0)
+        {
+            return null;
+        }
+
+        const int boxWidth = 371;
+        const int boxHeight = 30;
+        const int goodOriginalBoxOffsetX = 24;
+        const int goodOriginalBoxOffsetY = 40;
+
+        Sprite box = ImageOps.Crop(originalBackground, goodOriginalBoxOffsetX, goodOriginalBoxOffsetY, boxWidth, boxHeight);
+        box.SetPosition(0, 0);
+
+        // Copy the red pattern and cover the embedded button: fheroes2::Flip( Crop(...), true, false )
+        // mirrors the 81x19 pattern horizontally (image.cpp:2371-2396).
+        Sprite redPart = ImageOps.Crop(originalBackground, 80, 45, 81, 19);
+        Sprite flipped = new(0, 0);
+        if (redPart.IsSingleLayer)
+        {
+            flipped.DisableTransformLayer();
+        }
+
+        flipped.Resize(redPart.Width, redPart.Height);
+        for (int y = 0; y < redPart.Height; ++y)
+        {
+            for (int x = 0; x < redPart.Width; ++x)
+            {
+                ImageOps.Blit(redPart, redPart.Width - 1 - x, y, flipped, x, y, 1, 1);
+            }
+        }
+
+        ImageOps.Copy(flipped, 0, 0, box, 284, 5, 81, 19);
+        return [box];
+    }
+
+    /// <summary><c>METALLIC_BORDERED_TEXTBOX_EVIL</c> (game_assets.cpp:4066-4095).</summary>
+    private List<Sprite>? BuildMetallicTextboxEvil()
+    {
+        Sprite originalEvilBackground = GetImage(IcnFiles.CampBkgEvil, 0);
+        if (originalEvilBackground.Width == 0 || originalEvilBackground.Height == 0)
+        {
+            return null;
+        }
+
+        const int boxWidth = 371;
+        const int boxHeight = 30;
+        Sprite box = new(0, 0);
+        box.Resize(boxWidth, boxHeight);
+        box.Reset();
+
+        const int evilOriginalBoxOffsetX = 26;
+        const int evilOriginalBoxOffsetY = 27;
+        const int upperPartHeight = 20;
+
+        ImageOps.Copy(originalEvilBackground, evilOriginalBoxOffsetX, evilOriginalBoxOffsetY, box, 0, 0, boxWidth, upperPartHeight);
+        ImageOps.Copy(originalEvilBackground, evilOriginalBoxOffsetX, evilOriginalBoxOffsetY + upperPartHeight + 14, box, 0, upperPartHeight, boxWidth, 10);
+
+        Sprite goodBox = GetImage(IcnFiles.MetallicBorderedTextboxGood, 0);
+        ImageOps.Copy(goodBox, 6, 5, box, 6, 5, 359, 19);
+        return [box];
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for <c>ICN::NGEXTRA</c> (game_assets.cpp:3940-3993): fixes the extra
+    /// column of the AI-controlled player icons, the pressed button transform layers and adds
+    /// the six editor human/AI icons.
+    /// </summary>
+    private List<Sprite>? BuildNgExtra()
+    {
+        IcnSpriteFile? file = GetFile(IcnFiles.NgExtra);
+        if (file is null)
+        {
+            return null;
+        }
+
+        List<Sprite> images = new(file.Count);
+        foreach (Sprite item in file.Sprites)
+        {
+            images.Add(item.Clone());
+        }
+
+        if (images.Count != 82)
+        {
+            // game_assets.cpp:3943-3946: the game assets are wrong, skip modifications.
+            return images;
+        }
+
+        // game_assets.cpp:3949-3960: fix the extra column at the end of the AI controlled player.
+        for (int i = 27; i < 34; ++i)
+        {
+            if (images[i].Width == 62 && images[i].Height == 58)
+            {
+                ImageOps.Copy(images[i], 58, 44, images[i], 59, 44, 1, 11);
+            }
+        }
+
+        for (int i = 39; i < 45; ++i)
+        {
+            if (images[i].Width == 62 && images[i].Height == 58)
+            {
+                ImageOps.Copy(images[i], 58, 44, images[i], 59, 44, 1, 11);
+            }
+        }
+
+        // game_assets.cpp:3962-3964: fix the transparent corners of the pressed OKAY/CANCEL buttons.
+        ImageOps.CopyTransformLayer(images[66], images[67]);
+        ImageOps.CopyTransformLayer(images[68], images[69]);
+
+        // game_assets.cpp:3966-3992: add six special editor icons.
+        for (int i = 0; i < 6; ++i)
+        {
+            images.Add(new Sprite(0, 0));
+        }
+
+        for (int i = 0; i < 6; ++i)
+        {
+            if (images[i + 3].Width != 62 || images[i + 3].Height != 45)
+            {
+                continue;
+            }
+
+            Sprite humanOrAiImage = images[i + 82];
+            // game_assets.cpp:3978: this image will have no transparency.
+            humanOrAiImage.DisableTransformLayer();
+            ImageOps.Copy(images[i + 3], humanOrAiImage);
+
+            // game_assets.cpp:3982: fill the icon with the player's color.
+            byte playerColor = humanOrAiImage.Image.Pixels[252];
+            ImageOps.Fill(humanOrAiImage, 15, 8, 32, 30, playerColor);
+
+            // game_assets.cpp:3985-3987: cut the human icon's background.
+            Sprite temp = new(33, 35);
+            ImageOps.Copy(images[i + 9], 15, 5, temp, 0, 0, 33, 35);
+            ImageOps.ReplaceColorIdByTransformId(temp, playerColor, 1);
+
+            ImageOps.Copy(images[i + 3], 15, 8, humanOrAiImage, 27, 8, 31, 30);
+            ImageOps.Blit(temp, humanOrAiImage, 4, 5);
+            images[i + 82] = humanOrAiImage;
+        }
+
+        return images;
+    }
+
+    /// <summary>
+    /// <c>processICN</c> for the button ICN pairs (game_assets.cpp:2786-2830): removes the 5x6
+    /// embedded shadow from both frames and makes the released corners transparent.
+    /// </summary>
+    private List<Sprite>? BuildButtonPairIcn(string name)
+    {
+        IcnSpriteFile? file = GetFile(name);
+        if (file is null)
+        {
+            return null;
+        }
+
+        List<Sprite> sprites = new(file.Count);
+        foreach (Sprite item in file.Sprites)
+        {
+            sprites.Add(item.Clone());
+        }
+
+        const int removedShadowOffsetWidth = 5;
+        const int removedShadowOffsetHeight = 6;
+
+        for (int i = 0; i < sprites.Count / 2; ++i)
+        {
+            Sprite released = sprites[i * 2];
+            Sprite pressed = sprites[(i * 2) + 1];
+
+            Sprite tempReleased = new(0, 0);
+            Sprite tempPressed = new(0, 0);
+            tempReleased.Resize(released.Width - removedShadowOffsetWidth, released.Height - removedShadowOffsetHeight);
+            tempPressed.Resize(pressed.Width - removedShadowOffsetWidth, pressed.Height - removedShadowOffsetHeight);
+            tempReleased.Reset();
+            tempPressed.Reset();
+
+            ImageOps.Copy(released, removedShadowOffsetWidth, 0, tempReleased, 0, 0, released.Width - removedShadowOffsetWidth, released.Height - removedShadowOffsetHeight);
+            ImageOps.Copy(pressed, removedShadowOffsetWidth, 0, tempPressed, 0, 0, pressed.Width - removedShadowOffsetWidth, pressed.Height - removedShadowOffsetHeight);
+            sprites[i * 2] = tempReleased;
+            sprites[(i * 2) + 1] = tempPressed;
+
+            SetButtonCornersTransparent(tempReleased);
+        }
+
+        if (string.Equals(name, IcnFiles.BtnNewGm, StringComparison.OrdinalIgnoreCase))
+        {
+            // game_assets.cpp:2819-2826: fix the disabled state for the campaign button.
+            if (sprites.Count > 3)
+            {
+                Sprite common = ImageOps.ExtractCommonPattern([sprites[2], sprites[3]]);
+                common = ImageOps.FilterOnePixelNoise(common);
+                common = ImageOps.FilterOnePixelNoise(common);
+                common = ImageOps.FilterOnePixelNoise(common);
+                ImageOps.Blit(common, sprites[2]);
+            }
+        }
+
+        return sprites;
+    }
+
+    /// <summary><c>setButtonCornersTransparent</c> (game_assets.cpp:582-605): the four 2x2 corner areas become transform 1 (skip).</summary>
+    private static void SetButtonCornersTransparent(Sprite buttonSprite)
+    {
+        if (buttonSprite.IsSingleLayer)
+        {
+            return;
+        }
+
+        ImageOps.FillTransform(buttonSprite, 0, 0, 3, 1, 1);
+        ImageOps.FillTransform(buttonSprite, 0, 1, 2, 1, 1);
+        ImageOps.FillTransform(buttonSprite, 0, 2, 1, 1, 1);
+
+        ImageOps.FillTransform(buttonSprite, buttonSprite.Width - 3, 0, 3, 1, 1);
+        ImageOps.FillTransform(buttonSprite, buttonSprite.Width - 2, 1, 2, 1, 1);
+        ImageOps.FillTransform(buttonSprite, buttonSprite.Width - 1, 2, 1, 1, 1);
+
+        ImageOps.FillTransform(buttonSprite, 0, buttonSprite.Height - 3, 1, 1, 1);
+        ImageOps.FillTransform(buttonSprite, 0, buttonSprite.Height - 2, 2, 1, 1);
+        ImageOps.FillTransform(buttonSprite, 0, buttonSprite.Height - 1, 3, 1, 1);
+
+        ImageOps.FillTransform(buttonSprite, buttonSprite.Width - 1, buttonSprite.Height - 3, 1, 1, 1);
+        ImageOps.FillTransform(buttonSprite, buttonSprite.Width - 2, buttonSprite.Height - 2, 2, 1, 1);
+        ImageOps.FillTransform(buttonSprite, buttonSprite.Width - 3, buttonSprite.Height - 1, 3, 1, 1);
     }
 
     /// <summary>

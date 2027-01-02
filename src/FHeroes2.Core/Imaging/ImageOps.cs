@@ -778,6 +778,68 @@ public static partial class ImageOps
     public static void ApplyPalette(Sprite image, PaletteId paletteId) =>
         ApplyPalette(image, PaletteTable.Get(paletteId));
 
+    /// <summary>
+    /// <c>ApplyPalette( const Image &amp; in, Image &amp; out, const std::vector&lt;uint8_t&gt; &amp; palette )</c>
+    /// (image.cpp:1111-1118): writes the palette-mapped pixels of <paramref name="input"/> into
+    /// <paramref name="output"/>; every pixel of a single layer input is mapped, otherwise only
+    /// the pixels whose transform value is 0.
+    /// </summary>
+    public static void ApplyPalette(Sprite input, Sprite output, ReadOnlySpan<byte> palette)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+
+        if (palette.Length != PaletteTable.Size)
+        {
+            throw new ArgumentException($"A palette table needs {PaletteTable.Size} entries.", nameof(palette));
+        }
+
+        int width = Math.Min(input.Width, output.Width);
+        int height = Math.Min(input.Height, output.Height);
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        int widthIn = input.Width;
+        int widthOut = output.Width;
+        byte[] inPixels = input.Image.Pixels;
+        byte[] outPixels = output.Image.Pixels;
+
+        if (input.IsSingleLayer)
+        {
+            for (int y = 0; y < height; ++y)
+            {
+                int inRow = y * widthIn;
+                int outRow = y * widthOut;
+                for (int x = 0; x < width; ++x)
+                {
+                    outPixels[outRow + x] = palette[inPixels[inRow + x]];
+                }
+            }
+
+            return;
+        }
+
+        byte[] transformIn = input.Transform!;
+        for (int y = 0; y < height; ++y)
+        {
+            int inRow = y * widthIn;
+            int outRow = y * widthOut;
+            for (int x = 0; x < width; ++x)
+            {
+                if (transformIn[inRow + x] == 0)
+                {
+                    outPixels[outRow + x] = palette[inPixels[inRow + x]];
+                }
+            }
+        }
+    }
+
+    /// <summary>Applies the table of <paramref name="paletteId"/> (image.cpp:1125-1132).</summary>
+    public static void ApplyPalette(Sprite input, Sprite output, PaletteId paletteId) =>
+        ApplyPalette(input, output, PaletteTable.Get(paletteId));
+
     /// <summary>Applies a palette table to the pixels of <paramref name="image"/>, the overload at image.cpp:1106.</summary>
     public static void ApplyPalette(PixelBuffer image, ReadOnlySpan<byte> palette)
     {
@@ -798,6 +860,31 @@ public static partial class ImageOps
     public static void ApplyPalette(PixelBuffer image, PaletteId paletteId) =>
         ApplyPalette(image, PaletteTable.Get(paletteId));
 
+
+    /// <summary>
+    /// <c>copyTransformLayer( const Image &amp; in, Image &amp; out )</c> (image.cpp:1434-1449):
+    /// copies the transform layer of <paramref name="input"/> into <paramref name="output"/>.
+    /// When the output is a single layer image it gains a transform layer first (Copy( out, temp )).
+    /// </summary>
+    public static void CopyTransformLayer(Sprite input, Sprite output)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+
+        if (input.Width == 0 || input.Height == 0 || output.Width == 0 || output.Height == 0 || input.IsSingleLayer
+            || input.Width != output.Width || input.Height != output.Height)
+        {
+            return;
+        }
+
+        if (output.IsSingleLayer)
+        {
+            // image.cpp:1443-1446: Copy( out, temp ) adds the transform layer (all zero).
+            output.EnableTransformLayer();
+        }
+
+        Array.Copy(input.Transform!, output.Transform!, input.Width * input.Height);
+    }
 
     /// <summary>
     /// Crops a rectangle out of <paramref name="image"/>, <c>Crop( const Image &amp; image, x, y,

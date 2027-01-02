@@ -47,7 +47,9 @@
 #include "ui_base.h"
 #include "ui_button.h"
 #include "ui_font.h"
+#include "ui_text.h"
 #include "ui_language.h"
+
 
 // --- Minimal Display/RenderEngine stand-ins -----------------------------------------------
 // The dialog widgets write into fheroes2::Display::instance() and call render()/render(roi).
@@ -213,6 +215,8 @@ namespace
         case ICN::ADVBORD:
         case ICN::ADVBORDE:
         case ICN::HEROES:
+        case ICN::BTNSHNGL:
+        case ICN::SHNGANIM:
         case ICN::SYSTEM:
         case ICN::SYSTEME:
         case ICN::SPANBTN:
@@ -228,6 +232,14 @@ namespace
         case ICN::ESCROLL:
         case ICN::ARTFX:
         case ICN::ARTIFACT:
+        case ICN::BTNNEWGM:
+        case ICN::BTNMP:
+        case ICN::BTNHOTST:
+        case ICN::X_LOADCM:
+        case ICN::NGHSBKG:
+        case ICN::NGEXTRA:
+        case ICN::CAMPBKGE:
+        case ICN::X_TRACK1:
             return true;
         default:
             return false;
@@ -352,6 +364,113 @@ namespace
         std::vector<fheroes2::Sprite> & out = g_icnVsSprite[id];
         out.resize( 2 );
         fheroes2::getTextAdaptedSprite( out[0], out[1], text, emptyButtonId, backgroundId );
+    }
+
+    // game_assets.cpp:582-605 setButtonCornersTransparent(): the 2x2 corner areas become
+    // transform 1 (skip).
+    void setButtonCornersTransparent( fheroes2::Sprite & buttonSprite )
+    {
+        if ( buttonSprite.singleLayer() ) {
+            return;
+        }
+
+        fheroes2::FillTransform( buttonSprite, 0, 0, 3, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, 0, 1, 2, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, 0, 2, 1, 1, 1 );
+
+        fheroes2::FillTransform( buttonSprite, buttonSprite.width() - 3, 0, 3, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, buttonSprite.width() - 2, 1, 2, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, buttonSprite.width() - 1, 2, 1, 1, 1 );
+
+        fheroes2::FillTransform( buttonSprite, 0, buttonSprite.height() - 3, 1, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, 0, buttonSprite.height() - 2, 2, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, 0, buttonSprite.height() - 1, 3, 1, 1 );
+
+        fheroes2::FillTransform( buttonSprite, buttonSprite.width() - 1, buttonSprite.height() - 3, 1, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, buttonSprite.width() - 2, buttonSprite.height() - 2, 2, 1, 1 );
+        fheroes2::FillTransform( buttonSprite, buttonSprite.width() - 3, buttonSprite.height() - 1, 3, 1, 1 );
+    }
+
+    // game_assets.cpp:2786-2830 (processICN for BTN* raw button tables): remove the embedded
+    // shadow/background of every released/pressed pair and fix the BTNNEWGM disabled state.
+    void processButtonPairIcn( const int id )
+    {
+        std::vector<fheroes2::Sprite> & sprites = g_icnVsSprite[id];
+        const int32_t removedShadowOffsetWidth = 5;
+        const int32_t removedShadowOffsetHeight = 6;
+        for ( size_t i = 0; i < sprites.size() / 2; ++i ) {
+            fheroes2::Sprite & released = sprites[i * 2];
+            fheroes2::Sprite & pressed = sprites[i * 2 + 1];
+
+            fheroes2::Sprite tempReleased;
+            fheroes2::Sprite tempPressed;
+            if ( released.width() <= removedShadowOffsetWidth || released.height() <= removedShadowOffsetHeight ) {
+                continue;
+            }
+            tempReleased.resize( released.width() - removedShadowOffsetWidth, released.height() - removedShadowOffsetHeight );
+            tempPressed.resize( pressed.width() - removedShadowOffsetWidth, pressed.height() - removedShadowOffsetHeight );
+            tempReleased.reset();
+            tempPressed.reset();
+
+            fheroes2::Copy( released, removedShadowOffsetWidth, 0, tempReleased, 0, 0, released.width() - removedShadowOffsetWidth,
+                            released.height() - removedShadowOffsetHeight );
+            fheroes2::Copy( pressed, removedShadowOffsetWidth, 0, tempPressed, 0, 0, pressed.width() - removedShadowOffsetWidth,
+                            pressed.height() - removedShadowOffsetHeight );
+            released = std::move( tempReleased );
+            pressed = std::move( tempPressed );
+
+            setButtonCornersTransparent( released );
+        }
+        if ( id == ICN::BTNNEWGM && sprites.size() > 3 ) {
+            fheroes2::Image common = fheroes2::ExtractCommonPattern( { &sprites[2], &sprites[3] } );
+            common = fheroes2::FilterOnePixelNoise( common );
+            common = fheroes2::FilterOnePixelNoise( common );
+            common = fheroes2::FilterOnePixelNoise( common );
+            fheroes2::Blit( common, sprites[2] );
+        }
+    }
+
+    // game_assets.cpp:3940-3993 (processICN ICN::NGEXTRA).
+    void processNgExtra()
+    {
+        std::vector<fheroes2::Sprite> & images = g_icnVsSprite[ICN::NGEXTRA];
+        if ( images.size() != 82 ) {
+            return;
+        }
+
+        // Fix extra column at the end of AI controlled player.
+        for ( size_t i = 27; i < 34; ++i ) {
+            if ( images[i].width() == 62 && images[i].height() == 58 ) {
+                fheroes2::Copy( images[i], 58, 44, images[i], 59, 44, 1, 11 );
+            }
+        }
+        for ( size_t i = 39; i < 45; ++i ) {
+            if ( images[i].width() == 62 && images[i].height() == 58 ) {
+                fheroes2::Copy( images[i], 58, 44, images[i], 59, 44, 1, 11 );
+            }
+        }
+
+        // Fix transparent corners on pressed OKAY and CANCEL buttons.
+        fheroes2::copyTransformLayer( images[66], images[67] );
+        fheroes2::copyTransformLayer( images[68], images[69] );
+
+        // Add 6 special icons for the Editor.
+        images.resize( 82 + 6 );
+        for ( size_t i = 0; i < 6; ++i ) {
+            if ( images[i + 3].width() != 62 || images[i + 3].height() != 45 ) {
+                continue;
+            }
+            fheroes2::Sprite & humanOrAiImage = images[i + 82];
+            humanOrAiImage._disableTransformLayer();
+            fheroes2::Copy( images[i + 3], humanOrAiImage );
+            const uint8_t playerColor = humanOrAiImage.image()[252];
+            fheroes2::Fill( humanOrAiImage, 15, 8, 32, 30, playerColor );
+            fheroes2::Image temp( 33, 35 );
+            fheroes2::Copy( images[i + 9], 15, 5, temp, 0, 0, 33, 35 );
+            fheroes2::ReplaceColorIdByTransformId( temp, playerColor, 1U );
+            fheroes2::Copy( images[i + 3], 15, 8, humanOrAiImage, 27, 8, 31, 30 );
+            fheroes2::Blit( temp, humanOrAiImage, 4, 5 );
+        }
     }
 
     void processFont( const int id )
@@ -585,6 +704,154 @@ namespace
         case ICN::UNIFORM_EVIL_CANCEL_BUTTON:
             generateTextButton( id, "CANCEL", ICN::EMPTY_EVIL_BUTTON, ICN::UNIFORMBAK_EVIL );
             return;
+        case ICN::BUTTONS_NEW_GAME_MENU_GOOD: {
+            // game_assets.cpp:1658-1725. The probe uses the English original resources
+            // (fh2probe::probeUseOriginalResources()), so the original buttons are used.
+            const bool hasPol = !readArchiveEntry( "X_TRACK1.ICN" ).empty();
+            std::vector<fheroes2::Sprite> & sprites = g_icnVsSprite[id];
+            sprites.resize( hasPol ? 28 : 24 );
+
+            // game_assets.cpp:1671: useOriginalResources() && resource language not German/Czech.
+            // The probe's original-resource answer is fh2probe::probeUseOriginalResources() and the
+            // resource language is English (fh2_assets_stub.cpp getResourceLanguage).
+            const fheroes2::SupportedLanguage resourceLanguage = fheroes2::getResourceLanguage();
+            if ( fh2probe::probeUseOriginalResources() && resourceLanguage != fheroes2::SupportedLanguage::German
+                 && resourceLanguage != fheroes2::SupportedLanguage::Czech ) {
+                for ( size_t i = 0; i < 3; ++i ) {
+                    sprites[i * 2] = Assets::getImage( ICN::BTNNEWGM, static_cast<uint32_t>( i * 2 ) );
+                    sprites[i * 2 + 1] = Assets::getImage( ICN::BTNNEWGM, static_cast<uint32_t>( i * 2 + 1 ) );
+                }
+                const fheroes2::FontType buttonFontType = fheroes2::FontType::buttonReleasedWhite();
+                const fheroes2::Size buttonSize{ sprites[0].width() - 10, sprites[0].height() };
+                fheroes2::makeButtonSprites( sprites[6], sprites[7], fheroes2::getSupportedText( "BATTLE\nONLY", buttonFontType ), buttonSize, false, ICN::STONEBAK );
+                fheroes2::makeButtonSprites( sprites[8], sprites[9], fheroes2::getSupportedText( "SETTINGS", buttonFontType ), buttonSize, false, ICN::STONEBAK );
+                sprites[10] = Assets::getImage( ICN::BTNNEWGM, 6 );
+                sprites[11] = Assets::getImage( ICN::BTNNEWGM, 7 );
+                sprites[12] = Assets::getImage( ICN::BTNMP, 0 );
+                sprites[13] = Assets::getImage( ICN::BTNMP, 1 );
+                for ( size_t i = 0; i < 5; ++i ) {
+                    sprites[( i + 7 ) * 2] = Assets::getImage( ICN::BTNHOTST, static_cast<uint32_t>( i * 2 ) );
+                    sprites[( i + 7 ) * 2 + 1] = Assets::getImage( ICN::BTNHOTST, static_cast<uint32_t>( i * 2 + 1 ) );
+                }
+                if ( hasPol ) {
+                    sprites[24] = Assets::getImage( ICN::X_LOADCM, 0 );
+                    sprites[25] = Assets::getImage( ICN::X_LOADCM, 1 );
+                    sprites[26] = Assets::getImage( ICN::X_LOADCM, 2 );
+                    sprites[27] = Assets::getImage( ICN::X_LOADCM, 3 );
+                }
+                return;
+            }
+
+            const fheroes2::FontType buttonFontType = fheroes2::FontType::buttonReleasedWhite();
+            std::vector<const char *> texts = { fheroes2::getSupportedText( "STANDARD\nGAME", buttonFontType ),
+                                                fheroes2::getSupportedText( "CAMPAIGN\nGAME", buttonFontType ),
+                                                fheroes2::getSupportedText( "MULTI-\nPLAYER\nGAME", buttonFontType ),
+                                                fheroes2::getSupportedText( "BATTLE\nONLY", buttonFontType ),
+                                                fheroes2::getSupportedText( "SETTINGS", buttonFontType ),
+                                                fheroes2::getSupportedText( "CANCEL", buttonFontType ),
+                                                fheroes2::getSupportedText( "HOT SEAT", buttonFontType ),
+                                                fheroes2::getSupportedText( "2 PLAYERS", buttonFontType ),
+                                                fheroes2::getSupportedText( "3 PLAYERS", buttonFontType ),
+                                                fheroes2::getSupportedText( "4 PLAYERS", buttonFontType ),
+                                                fheroes2::getSupportedText( "5 PLAYERS", buttonFontType ),
+                                                fheroes2::getSupportedText( "6 PLAYERS", buttonFontType ) };
+            if ( hasPol ) {
+                texts.emplace_back( fheroes2::getSupportedText( "ORIGINAL\nCAMPAIGN", buttonFontType ) );
+                texts.emplace_back( fheroes2::getSupportedText( "EXPANSION\nCAMPAIGN", buttonFontType ) );
+            }
+            fheroes2::makeSymmetricBackgroundSprites( sprites, texts, false, 117 );
+            return;
+        }
+        case ICN::BUTTONS_NEW_GAME_MENU_EVIL: {
+            // game_assets.cpp:1488-1556: GOOD_TO_EVIL_BUTTON palette swap of the good pairs.
+            std::vector<fheroes2::Sprite> & out = g_icnVsSprite[id];
+            const uint32_t count = Assets::getImageCount( ICN::BUTTONS_NEW_GAME_MENU_GOOD );
+            out.resize( count );
+            const std::vector<uint8_t> & palette = PAL::GetPalette( PAL::PaletteType::GOOD_TO_EVIL_BUTTON );
+            for ( uint32_t i = 0; i < count; ++i ) {
+                out[i] = Assets::getImage( ICN::BUTTONS_NEW_GAME_MENU_GOOD, i );
+                fheroes2::ApplyPalette( out[i], palette );
+            }
+            return;
+        }
+        case ICN::BUTTON_MAP_SELECT_GOOD: {
+            std::vector<fheroes2::Sprite> & out = g_icnVsSprite[id];
+            out.resize( 2 );
+            out[0] = Assets::getImage( ICN::NGEXTRA, 64 );
+            out[1] = Assets::getImage( ICN::NGEXTRA, 65 );
+            return;
+        }
+        case ICN::BUTTON_MAP_SELECT_EVIL: {
+            std::vector<fheroes2::Sprite> & out = g_icnVsSprite[id];
+            out.resize( 2 );
+            const std::vector<uint8_t> & palette = PAL::GetPalette( PAL::PaletteType::GOOD_TO_EVIL_BUTTON );
+            for ( int i = 0; i < 2; ++i ) {
+                out[i] = Assets::getImage( ICN::BUTTON_MAP_SELECT_GOOD, static_cast<uint32_t>( i ) );
+                fheroes2::ApplyPalette( out[i], palette );
+            }
+            return;
+        }
+        case ICN::DIFFICULTY_ICON_EASY:
+        case ICN::DIFFICULTY_ICON_NORMAL:
+        case ICN::DIFFICULTY_ICON_HARD:
+        case ICN::DIFFICULTY_ICON_EXPERT:
+        case ICN::DIFFICULTY_ICON_IMPOSSIBLE: {
+            // game_assets.cpp:3993-4041.
+            const fheroes2::Sprite & originalBackground = Assets::getImage( ICN::NGHSBKG, 0 );
+            if ( originalBackground.empty() ) {
+                return;
+            }
+            g_icnVsSprite[id].resize( 2 );
+            int32_t iconOffsetX = 24;
+            switch ( id ) {
+            case ICN::DIFFICULTY_ICON_NORMAL:
+                iconOffsetX = 101;
+                break;
+            case ICN::DIFFICULTY_ICON_HARD:
+                iconOffsetX = 177;
+                break;
+            case ICN::DIFFICULTY_ICON_EXPERT:
+                iconOffsetX = 254;
+                break;
+            case ICN::DIFFICULTY_ICON_IMPOSSIBLE:
+                iconOffsetX = 331;
+                break;
+            default:
+                break;
+            }
+            g_icnVsSprite[id][0] = fheroes2::Crop( originalBackground, iconOffsetX, 94, 65, 65 );
+            g_icnVsSprite[id][0].setPosition( 0, 0 );
+            g_icnVsSprite[id][1] = g_icnVsSprite[id][0];
+            const std::vector<uint8_t> & palette = PAL::GetPalette( PAL::PaletteType::GOOD_TO_EVIL_INTERFACE );
+            fheroes2::ApplyPalette( g_icnVsSprite[id][0], g_icnVsSprite[id][1], palette );
+            return;
+        }
+        case ICN::METALLIC_BORDERED_TEXTBOX_GOOD: {
+            const fheroes2::Sprite & originalBackground = Assets::getImage( ICN::NGHSBKG, 0 );
+            if ( originalBackground.empty() ) {
+                return;
+            }
+            g_icnVsSprite[id].resize( 1 );
+            g_icnVsSprite[id][0] = fheroes2::Crop( originalBackground, 24, 40, 371, 30 );
+            g_icnVsSprite[id][0].setPosition( 0, 0 );
+            fheroes2::Image redPart = fheroes2::Flip( fheroes2::Crop( originalBackground, 80, 45, 81, 19 ), true, false );
+            fheroes2::Copy( redPart, 0, 0, g_icnVsSprite[id][0], 284, 5, 81, 19 );
+            return;
+        }
+        case ICN::METALLIC_BORDERED_TEXTBOX_EVIL: {
+            const fheroes2::Sprite & originalEvilBackground = Assets::getImage( ICN::CAMPBKGE, 0 );
+            if ( originalEvilBackground.empty() ) {
+                return;
+            }
+            g_icnVsSprite[id].resize( 1 );
+            fheroes2::Sprite & box = g_icnVsSprite[id][0];
+            box.resize( 371, 30 );
+            box.reset();
+            fheroes2::Copy( originalEvilBackground, 26, 27, box, 0, 0, 371, 20 );
+            fheroes2::Copy( originalEvilBackground, 26, 27 + 20 + 14, box, 0, 20, 371, 10 );
+            fheroes2::Copy( Assets::getImage( ICN::METALLIC_BORDERED_TEXTBOX_GOOD, 0 ), 6, 5, box, 6, 5, 359, 19 );
+            return;
+        }
         case ICN::BUTTON_MAPSIZE_SMALL:
             generateMapSizeButton( id, "S", 46 );
             return;
@@ -670,6 +937,22 @@ namespace
 
         if ( isRawArchiveIcn( id ) ) {
             loadRaw( id, ICN::getIcnFileName( id ) );
+            // game_assets.cpp:2786-2830: the raw BTN* button tables get the embedded shadow removed.
+            if ( id == ICN::BTNNEWGM || id == ICN::BTNMP || id == ICN::BTNHOTST || id == ICN::X_LOADCM ) {
+                processButtonPairIcn( id );
+            }
+            if ( id == ICN::NGEXTRA ) {
+                processNgExtra();
+            }
+            // game_assets.cpp:3451-3462: processICN( HEROES ) drops the transform layer and fixes
+            // the single wrong pixel of the 640x480 main menu background.
+            if ( id == ICN::HEROES && !g_icnVsSprite[id].empty() ) {
+                fheroes2::Sprite & original = g_icnVsSprite[id][0];
+                original._disableTransformLayer();
+                if ( original.width() == 640 && original.height() == 480 ) {
+                    original.image()[195460] = 31;
+                }
+            }
             return;
         }
 
@@ -686,6 +969,27 @@ namespace
     }
 
     std::vector<fheroes2::Sprite> & icnTable( const int id );
+
+    // The four button font tables (ICN::BUTTON_GOOD_FONT_RELEASED .. ICN::BUTTON_EVIL_FONT_PRESSED).
+    // In the game they are built by Assets::updateLanguageDependentResources() ->
+    // fheroes2::generateButtonAlphabet() (game_assets.cpp:5969-6013); the probe builds them on
+    // first use, like the C# IcnAssets does (ButtonFonts.Get / IcnAssets.GetImage).
+    bool isGeneratedButtonFontIcn( const int id )
+    {
+        return id == ICN::BUTTON_GOOD_FONT_RELEASED || id == ICN::BUTTON_GOOD_FONT_PRESSED || id == ICN::BUTTON_EVIL_FONT_RELEASED
+               || id == ICN::BUTTON_EVIL_FONT_PRESSED;
+    }
+
+    void loadButtonFontTables()
+    {
+        if ( g_icnVsSprite.size() <= static_cast<size_t>( ICN::EMPTY_EVIL_BUTTON ) + 64 ) {
+            g_icnVsSprite.resize( static_cast<size_t>( ICN::EMPTY_EVIL_BUTTON ) + 64 );
+        }
+        if ( !g_icnVsSprite[ICN::BUTTON_GOOD_FONT_RELEASED].empty() ) {
+            return;
+        }
+        fheroes2::generateButtonAlphabet( fheroes2::SupportedLanguage::English, g_icnVsSprite );
+    }
 }
 
 namespace fh2probe
@@ -723,8 +1027,13 @@ namespace fh2probe
 
 namespace
 {
+
     std::vector<fheroes2::Sprite> & icnTable( const int id )
     {
+        if ( isGeneratedButtonFontIcn( id ) ) {
+            loadButtonFontTables();
+            return g_icnVsSprite[id];
+        }
         loadIcn( id );
         return g_icnVsSprite[id];
     }
@@ -887,6 +1196,10 @@ namespace ICN
             return "ADVBORDE.ICN";
         case ICN::HEROES:
             return "HEROES.ICN";
+        case ICN::BTNSHNGL:
+            return "BTNSHNGL.ICN";
+        case ICN::SHNGANIM:
+            return "SHNGANIM.ICN";
         case ICN::EMPTY_GOOD_BUTTON:
             return "EMPTY_GOOD_BUTTON.ICN";
         case ICN::BUTTON_SMALL_YES_GOOD:
@@ -961,6 +1274,44 @@ namespace ICN
             return "BUTTON_MAPSIZE_XLARGE";
         case ICN::BUTTON_MAPSIZE_ALL:
             return "BUTTON_MAPSIZE_ALL";
+        case ICN::BTNNEWGM:
+            return "BTNNEWGM.ICN";
+        case ICN::BTNMP:
+            return "BTNMP.ICN";
+        case ICN::BTNHOTST:
+            return "BTNHOTST.ICN";
+        case ICN::X_LOADCM:
+            return "X_LOADCM.ICN";
+        case ICN::NGHSBKG:
+            return "NGHSBKG.ICN";
+        case ICN::NGEXTRA:
+            return "NGEXTRA.ICN";
+        case ICN::CAMPBKGE:
+            return "CAMPBKGE.ICN";
+        case ICN::X_TRACK1:
+            return "X_TRACK1.ICN";
+        case ICN::BUTTONS_NEW_GAME_MENU_GOOD:
+            return "BUTTONS_NEW_GAME_MENU_GOOD";
+        case ICN::BUTTONS_NEW_GAME_MENU_EVIL:
+            return "BUTTONS_NEW_GAME_MENU_EVIL";
+        case ICN::BUTTON_MAP_SELECT_GOOD:
+            return "BUTTON_MAP_SELECT_GOOD";
+        case ICN::BUTTON_MAP_SELECT_EVIL:
+            return "BUTTON_MAP_SELECT_EVIL";
+        case ICN::DIFFICULTY_ICON_EASY:
+            return "DIFFICULTY_ICON_EASY";
+        case ICN::DIFFICULTY_ICON_NORMAL:
+            return "DIFFICULTY_ICON_NORMAL";
+        case ICN::DIFFICULTY_ICON_HARD:
+            return "DIFFICULTY_ICON_HARD";
+        case ICN::DIFFICULTY_ICON_EXPERT:
+            return "DIFFICULTY_ICON_EXPERT";
+        case ICN::DIFFICULTY_ICON_IMPOSSIBLE:
+            return "DIFFICULTY_ICON_IMPOSSIBLE";
+        case ICN::METALLIC_BORDERED_TEXTBOX_GOOD:
+            return "METALLIC_BORDERED_TEXTBOX_GOOD";
+        case ICN::METALLIC_BORDERED_TEXTBOX_EVIL:
+            return "METALLIC_BORDERED_TEXTBOX_EVIL";
         default:
             return "UNKNOWN";
         }

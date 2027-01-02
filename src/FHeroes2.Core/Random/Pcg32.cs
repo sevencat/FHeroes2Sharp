@@ -130,3 +130,89 @@ public sealed class Pcg32
     private static uint RotateRight(uint value, int rotations) =>
         (value >> rotations) | (value << ((~(rotations - 1)) & 31));
 }
+
+/// <summary>
+/// <c>Rand</c> (fheroes2 <c>src/engine/rand.h:160-183</c>, <c>rand.cpp:85-119</c>): the global random
+/// helpers backed by the thread local <c>CurrentThreadRandomDevice()</c>. The C# port keeps one
+/// <see cref="Pcg32"/> instance per thread, created from a time based seed (the reference seeds
+/// its generator from std::random_device, so runs are not reproducible either).
+/// </summary>
+public static class Rand
+{
+    [ThreadStatic]
+    private static Pcg32? _device;
+
+    private static Pcg32 Device => _device ??= new Pcg32((ulong)Environment.TickCount64 ^ (ulong)Environment.CurrentManagedThreadId, (ulong)Environment.CurrentManagedThreadId + 1);
+
+    /// <summary><c>Rand::Get( uint32_t from, uint32_t to = 0 )</c> (rand.cpp:93-100): inclusive.</summary>
+    public static uint Get(uint from, uint to = 0) => Device.NextInclusive(from, to);
+
+    /// <summary><c>Rand::Get( int from, int to )</c> template (rand.h:170).</summary>
+    public static int Get(int from, int to) => Device.NextInclusive(from, to);
+
+    /// <summary><c>Rand::GetWithSeed</c> (rand.cpp:102-110).</summary>
+    public static uint GetWithSeed(uint from, uint to, uint seed)
+    {
+        Pcg32 gen = new(seed);
+        return gen.NextInclusive(from, to);
+    }
+
+    /// <summary><c>Rand::Get( std::vector&lt;T&gt; )</c> (rand.h:137): a random element of a non-empty vector.</summary>
+    public static T Get<T>(IReadOnlyList<T> values) => values[(int)Device.NextInclusive(0u, (uint)(values.Count - 1))];
+}
+
+/// <summary>
+/// <c>Rand::Queue</c> (fheroes2 <c>src/engine/rand.h:224-268</c>, <c>rand.cpp:121-144</c>):
+/// a weighted random picker.
+/// </summary>
+public sealed class RandQueue
+{
+    private readonly List<(int Value, uint Weight)> _items = [];
+
+    public RandQueue(uint size = 0)
+    {
+        _items.Capacity = (int)size;
+    }
+
+    /// <summary><c>Rand::Queue::Push</c> (rand.h:232-239): zero weight values are ignored.</summary>
+    public void Push(int value, uint weight)
+    {
+        if (weight == 0)
+        {
+            return;
+        }
+
+        _items.Add((value, weight));
+    }
+
+    /// <summary><c>Rand::Queue::Get</c> (rand.h:246-249, rand.cpp:121-144).</summary>
+    public int Get()
+    {
+        if (_items.Count == 0)
+        {
+            return 0;
+        }
+
+        uint sum = 0;
+        foreach ((int _, uint weight) in _items)
+        {
+            sum += weight;
+        }
+
+        System.Diagnostics.Debug.Assert(sum > 0);
+
+        uint rand = Rand.Get(0u, sum - 1);
+        foreach ((int value, uint weight) in _items)
+        {
+            if (rand < weight)
+            {
+                return value;
+            }
+
+            rand -= weight;
+        }
+
+        System.Diagnostics.Debug.Assert(false);
+        return 0;
+    }
+}

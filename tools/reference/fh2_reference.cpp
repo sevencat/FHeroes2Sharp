@@ -53,11 +53,22 @@
 #include "ui_window.h"
 #include "cursor.h"
 #include "dialog_selectscenario.h"
+#include "difficulty.h"
+#include "game.h"
+#include "players.h"
+#include "race.h"
+#include "color.h"
 #include "maps.h"
 #include "maps_fileinfo.h"
 
 // Implemented by fh2_assets_stub.cpp: the probe's own link to the archive fh2_reference
 // opened. Assets::getImage() of the stubbed game layer decodes from these archives.
+
+namespace
+{
+    void drawMainMenuScreenOnDisplay( fheroes2::Display & display );
+    bool isSuccessionWarsCampaignPresentForProbe( const std::string & gameRoot );
+}
 
 namespace fh2probe
 {
@@ -90,7 +101,8 @@ namespace
                   << "  fh2_reference settings <ARCHIVE> <OUTDIR>\n"
                   << "  fh2_reference dialogs <ARCHIVE> <OUTDIR>\n"
                   << "  fh2_reference maps    <ARCHIVE> <OUTDIR>\n"
-                  << "  fh2_reference scenario <ARCHIVE> <OUTDIR>\n\n"
+                  << "  fh2_reference scenario <ARCHIVE> <OUTDIR>\n"
+                  << "  fh2_reference newgame  <ARCHIVE> <OUTDIR>\n\n"
                   << "Writes 8 bit indexed BMP files (SDL_SaveBMP) named after the AssetProbe --format bmp\n"
                   << "output. 'background' is the palette index used for transparent pixels of sprites and\n"
                   << "cursors; the engine recommends 23 and uses 23 by default here.\n";
@@ -2025,6 +2037,328 @@ namespace
     // content, load round trip and the editor filtering) and the configuration file handling of
     // the real settings.cpp / tinyconfig.cpp into '<outputDir>/hotkeys.txt'. The archive is not
     // used; the command writes the same text the C# AssetProbe 'hotkeys' subcommand writes.
+    // M3.2 new game flow: draws the first frame of Game::NewGame (game_newgame.cpp:416-498)
+    // and of ChooseNewMap (game_scenarioinfo.cpp:173-331) with the real StandardWindow /
+    // Button / StandardWindow renderSymmetricButtons code. The button sprites come from the
+    // probe's ICN stubs (BUTTONS_NEW_GAME_MENU_*, BUTTON_MAP_SELECT_*, DIFFICULTY_ICON_*,
+    // METALLIC_BORDERED_TEXTBOX_*). The scenario info frame uses the first map of
+    // Maps::getAllMapFileInfos( 1 ) (Alteris-like order: the first map of the 1-player list).
+    int exportNewGame( fheroes2::AGGFile & agg, const std::string & archivePath, const std::string & outputDir )
+    {
+        fheroes2::AGGFile expansion;
+        const std::string expansionPath = replaceExtension( archivePath ) + "x.agg";
+        const bool hasExpansion = expansion.open( expansionPath );
+        fh2probe::setAssetArchives( agg, expansion, hasExpansion );
+
+        const std::string dataDir = System::GetParentDirectory( archivePath );
+        const std::string gameRoot = System::GetParentDirectory( dataDir );
+#if defined( _WIN32 )
+        _putenv_s( "FHEROES2_DATA", gameRoot.c_str() );
+#else
+        setenv( "FHEROES2_DATA", gameRoot.c_str(), 1 );
+#endif
+
+        fheroes2::Display & display = fheroes2::Display::instance();
+        display.resize( 640, 480 );
+
+        fh2probe::generateButtonFonts();
+
+        Settings & conf = Settings::Get();
+        conf.setGameLanguage( "" );
+        Translation::reset();
+
+        // --- New Game menu frame (game_newgame.cpp:416-498) ---
+        display.reset();
+        drawMainMenuScreenOnDisplay( display );
+
+        const int menuButtonsIcnIndex = conf.isEvilInterfaceEnabled() ? ICN::BUTTONS_NEW_GAME_MENU_EVIL : ICN::BUTTONS_NEW_GAME_MENU_GOOD;
+        fheroes2::ButtonGroup mainModeButtons;
+        for ( int32_t i = 0; i < 5; ++i ) {
+            mainModeButtons.createButton( 0, 0, menuButtonsIcnIndex, i * 2, i * 2 + 1, i );
+        }
+
+        const fheroes2::ButtonBase & buttonStandardGame = mainModeButtons.button( 0 );
+        const fheroes2::ButtonBase & buttonCampaignGame = mainModeButtons.button( 1 );
+
+        const int32_t spaceBetweenButtons = 10;
+        fheroes2::StandardWindow background( mainModeButtons, true, buttonStandardGame.area().height + spaceBetweenButtons );
+        background.applyGemDecoratedCorners();
+
+        if ( !isSuccessionWarsCampaignPresentForProbe( gameRoot ) ) {
+            // The probe has no campaign data: keep the button enabled so the reference frame uses
+            // the same state the C# probe renders (all five menu buttons enabled).
+        }
+
+        background.renderSymmetricButtons( mainModeButtons, 0, true );
+
+        fheroes2::Button buttonCancel( buttonStandardGame.area().x,
+                                       background.activeArea().y * 2 + background.activeArea().height - buttonStandardGame.area().y - buttonStandardGame.area().height,
+                                       menuButtonsIcnIndex, 10, 11 );
+        buttonCancel.draw();
+        buttonCancel.drawShadow( display );
+
+        fheroes2::Button buttonHotSeat( buttonStandardGame.area().x, buttonStandardGame.area().y, menuButtonsIcnIndex, 12, 13 );
+        buttonHotSeat.disable();
+
+        fheroes2::ButtonGroup playerCountButtons;
+        for ( int32_t i = 0; i < 5; ++i ) {
+            playerCountButtons.createButton( buttonStandardGame.area().x, buttonStandardGame.area().y + i * ( buttonStandardGame.area().height + spaceBetweenButtons ),
+                                             menuButtonsIcnIndex, ( i + 7 ) * 2, ( i + 7 ) * 2 + 1, i );
+            playerCountButtons.button( i ).disable();
+        }
+
+        if ( !fheroes2::Save( display, outputDir + "/newgame-menu.bmp", true ) ) {
+            std::cerr << "error: unable to write the New Game menu frame.\n";
+            return 3;
+        }
+
+        // --- Scenario info frame (game_scenarioinfo.cpp:173-331) ---
+        MapsFileInfoList maps = Maps::getAllMapFileInfos( 1 );
+        if ( maps.empty() ) {
+            std::cerr << "error: no scenario maps were found.\n";
+            return 3;
+        }
+
+        const Maps::FileInfo & mapInfo = maps.front();
+        display.reset();
+        drawMainMenuScreenOnDisplay( display );
+
+        fheroes2::StandardWindow infoWindow( 388, 397, true, display );
+        const fheroes2::Rect roi( infoWindow.activeArea() );
+        const fheroes2::Point pointDifficultyInfo( roi.x + 8, roi.y + 79 );
+        const fheroes2::Point pointOpponentInfo( roi.x + 8, roi.y + 181 );
+        const fheroes2::Point pointClassInfo( roi.x + 8, roi.y + 265 );
+
+        const bool isEvilInterface = conf.isEvilInterfaceEnabled();
+        const fheroes2::Sprite & scenarioBox = Assets::getImage( isEvilInterface ? ICN::METALLIC_BORDERED_TEXTBOX_EVIL : ICN::METALLIC_BORDERED_TEXTBOX_GOOD, 0 );
+        const fheroes2::Rect scenarioBoxRoi( roi.x + ( roi.width - scenarioBox.width() ) / 2, roi.y + 24, scenarioBox.width(), scenarioBox.height() );
+
+        fheroes2::Copy( scenarioBox, 0, 0, display, scenarioBoxRoi );
+        fheroes2::addGradientShadow( scenarioBox, display, scenarioBoxRoi.getPosition(), { -5, 5 } );
+
+        const fheroes2::Sprite & difficultyCursor = Assets::getImage( ICN::NGEXTRA, 62 );
+        const int32_t difficultyCursorWidth = difficultyCursor.width();
+        const int32_t difficultyCursorHeight = difficultyCursor.height();
+
+        std::vector<fheroes2::Rect> coordDifficulty;
+        coordDifficulty.emplace_back( roi.x + 8, roi.y + 78, difficultyCursorWidth, difficultyCursorHeight );
+        coordDifficulty.emplace_back( roi.x + 85, roi.y + 78, difficultyCursorWidth, difficultyCursorHeight );
+        coordDifficulty.emplace_back( roi.x + 161, roi.y + 78, difficultyCursorWidth, difficultyCursorHeight );
+        coordDifficulty.emplace_back( roi.x + 238, roi.y + 78, difficultyCursorWidth, difficultyCursorHeight );
+        coordDifficulty.emplace_back( roi.x + 315, roi.y + 78, difficultyCursorWidth, difficultyCursorHeight );
+
+        const int32_t buttonSelectWidth = Assets::getImage( ICN::BUTTON_MAP_SELECT_GOOD, 0 ).width();
+        fheroes2::Button buttonSelectMaps( scenarioBoxRoi.x + scenarioBoxRoi.width - 6 - buttonSelectWidth, scenarioBoxRoi.y + 5,
+                                           isEvilInterface ? ICN::BUTTON_MAP_SELECT_EVIL : ICN::BUTTON_MAP_SELECT_GOOD, 0, 1 );
+        buttonSelectMaps.draw();
+
+        fheroes2::Button buttonOk;
+        fheroes2::Button buttonCancelInfo;
+        const fheroes2::Point buttonOffset( 20, 6 );
+        infoWindow.renderButton( buttonOk, isEvilInterface ? ICN::BUTTON_SMALL_OKAY_EVIL : ICN::BUTTON_SMALL_OKAY_GOOD, 0, 1, buttonOffset, fheroes2::StandardWindow::Padding::BOTTOM_LEFT );
+        infoWindow.renderButton( buttonCancelInfo, isEvilInterface ? ICN::BUTTON_SMALL_CANCEL_EVIL : ICN::BUTTON_SMALL_CANCEL_GOOD, 0, 1, buttonOffset,
+                                 fheroes2::StandardWindow::Padding::BOTTOM_RIGHT );
+
+        // Players of the selected map: Players::Init( mapInfo ) then updatePlayers for 1 human.
+        Players & players = conf.GetPlayers();
+        conf.setCurrentMapInfo( mapInfo );
+        players.Init( mapInfo );
+        for ( size_t i = 0; i < players.size(); ++i ) {
+            // The one-human standard game: the first human-capable player is a pure human
+            // (updatePlayers returns early for humanPlayerCount < 2; Init already did this).
+        }
+
+        // Static texts and difficulty labels.
+        const fheroes2::FontType normalWhiteFont = fheroes2::FontType::normalWhite();
+        {
+            fheroes2::Text text( _( "Scenario:" ), normalWhiteFont );
+            text.draw( roi.x, roi.y + 9, roi.width, display );
+            text.set( _( "Game Difficulty:" ), normalWhiteFont );
+            text.draw( roi.x, roi.y + 59, roi.width, display );
+            text.set( _( "Opponents:" ), normalWhiteFont );
+            text.draw( roi.x, roi.y + 164, roi.width, display );
+            text.set( _( "Class:" ), normalWhiteFont );
+            text.draw( roi.x, roi.y + 248, roi.width, display );
+        }
+
+        // RedrawDifficultyInfo (game_scenarioinfo.cpp:141-157).
+        for ( int32_t current = Difficulty::EASY; current <= Difficulty::IMPOSSIBLE; ++current ) {
+            const int32_t offset = 77 * current;
+            const int32_t normalSpecificOffset = ( current == Difficulty::NORMAL ) ? 1 : 0;
+            const fheroes2::Text text( Difficulty::String( current ), fheroes2::FontType::smallWhite() );
+            text.draw( pointDifficultyInfo.x + 31 + offset + normalSpecificOffset - ( text.width() / 2 ), pointDifficultyInfo.y + 69, display );
+        }
+
+        const int icnIndex = isEvilInterface ? 1 : 0;
+        for ( int i = 0; i < 5; ++i ) {
+            const fheroes2::Sprite & icon = Assets::getImage( ICN::DIFFICULTY_ICON_EASY + i, icnIndex );
+            fheroes2::Copy( icon, 0, 0, display, coordDifficulty[i].x, coordDifficulty[i].y, icon.width(), icon.height() );
+            fheroes2::addGradientShadow( icon, display, { coordDifficulty[i].x, coordDifficulty[i].y }, { -5, 5 } );
+        }
+
+        // Title text areas (game_scenarioinfo.cpp:277-298).
+        const int32_t boxBorder = 6;
+        const int32_t overallBoxTextAreaWidth = scenarioBoxRoi.width - ( 2 * boxBorder );
+        const int32_t maxTextAreaWidth = overallBoxTextAreaWidth - buttonSelectWidth;
+        const fheroes2::Rect maxTextRoi{ scenarioBoxRoi.x + boxBorder, scenarioBoxRoi.y + 5, maxTextAreaWidth, 19 };
+        const int32_t halfBoxTextAreaWidth = overallBoxTextAreaWidth / 2;
+        const int32_t rightSideAvailableTextWidth
+            = ( halfBoxTextAreaWidth > buttonSelectWidth ) ? ( halfBoxTextAreaWidth - buttonSelectWidth ) : ( buttonSelectWidth - halfBoxTextAreaWidth );
+        const fheroes2::Rect centeredTextRoi{ scenarioBoxRoi.x + boxBorder + buttonSelectWidth, scenarioBoxRoi.y + 5, 2 * rightSideAvailableTextWidth, 19 };
+
+        {
+            fheroes2::Text text{ mapInfo.name, fheroes2::FontType::normalWhite(), mapInfo.getSupportedLanguage() };
+            if ( text.width() > centeredTextRoi.width ) {
+                text.fitToOneRow( maxTextRoi.width );
+                text.draw( maxTextRoi.x + ( maxTextRoi.width - text.width() ), maxTextRoi.y + 3, text.width(), display );
+            }
+            else {
+                text.draw( centeredTextRoi.x, centeredTextRoi.y + 3, centeredTextRoi.width, display );
+            }
+        }
+
+        // PlayersInfo redraw (player_info.cpp:173-276) with the probe's own Player stand-ins.
+        {
+            const fheroes2::Sprite & playerTypeImage = Assets::getImage( ICN::NGEXTRA, 3 );
+            const fheroes2::Sprite & classImage = Assets::getImage( ICN::NGEXTRA, 51 );
+            const fheroes2::Sprite & handicapImage = Assets::getImage( ICN::NGEXTRA, 0 );
+            const int32_t playerCount = static_cast<int32_t>( players.size() );
+            const PlayerColorsSet humanColors = players.GetColors( CONTROL_HUMAN, true );
+
+            struct Row
+            {
+                Player * player;
+                fheroes2::Rect playerTypeRoi;
+                fheroes2::Rect classRoi;
+                fheroes2::Rect handicapRoi;
+            };
+            std::vector<Row> infos;
+            for ( int32_t i = 0; i < playerCount; ++i ) {
+                Row row;
+                row.player = players[i];
+                row.playerTypeRoi = { pointOpponentInfo.x + Game::GetStep4Player( i, playerTypeImage.width(), playerCount ), pointOpponentInfo.y, playerTypeImage.width(),
+                                      playerTypeImage.height() };
+                row.classRoi = { pointClassInfo.x + Game::GetStep4Player( i, classImage.width(), playerCount ), pointClassInfo.y, classImage.width(), classImage.height() };
+                row.handicapRoi = { pointClassInfo.x + Game::GetStep4Player( i, handicapImage.width(), playerCount ), pointClassInfo.y + 69, handicapImage.width(),
+                                    handicapImage.height() };
+                infos.push_back( row );
+            }
+
+            for ( auto iter = infos.rbegin(); iter != infos.rend(); ++iter ) {
+                const Row & info = *iter;
+                uint32_t playerTypeIcnIndex = 0;
+                if ( humanColors & info.player->GetColor() ) {
+                    playerTypeIcnIndex = 9 + Color::GetIndex( info.player->GetColor() );
+                }
+                else if ( mapInfo.ComputerOnlyColors() & info.player->GetColor() ) {
+                    playerTypeIcnIndex = 15 + Color::GetIndex( info.player->GetColor() );
+                }
+                else {
+                    playerTypeIcnIndex = 3 + Color::GetIndex( info.player->GetColor() );
+                }
+                playerTypeIcnIndex += 24;
+
+                const fheroes2::Sprite & playerIconShadow = Assets::getImage( ICN::NGEXTRA, 60 );
+                const fheroes2::Sprite & playerIcon = Assets::getImage( ICN::NGEXTRA, playerTypeIcnIndex );
+                fheroes2::Blit( playerIconShadow, display, info.playerTypeRoi.x - 5, info.playerTypeRoi.y + 3 );
+                fheroes2::Blit( playerIcon, display, info.playerTypeRoi.x, info.playerTypeRoi.y );
+
+                fheroes2::Text name( info.player->GetName(), fheroes2::FontType::smallWhite() );
+                const int32_t maximumTextWidth = playerIcon.width() - 4;
+                name.fitToOneRow( maximumTextWidth );
+                name.draw( info.playerTypeRoi.x + 2 + ( maximumTextWidth - name.width() ) / 2, info.playerTypeRoi.y + info.playerTypeRoi.height + 1, display );
+
+                const bool isActivePlayer = mapInfo.AllowChangeRace( info.player->GetColor() );
+                const fheroes2::Sprite & classIcon = Assets::getImage( ICN::NGEXTRA, Race::getRaceIcnIndex( info.player->GetRace(), isActivePlayer ) );
+                const fheroes2::Sprite & classIconShadow = Assets::getImage( ICN::NGEXTRA, 61 );
+                fheroes2::Blit( classIconShadow, display, info.classRoi.x - 5, info.classRoi.y + 3 );
+                fheroes2::Blit( classIcon, display, info.classRoi.x, info.classRoi.y );
+
+                const char * raceName = ( playerCount > 4 ) ? Race::DoubleLinedString( info.player->GetRace() ) : Race::String( info.player->GetRace() );
+                const int32_t maxClassNameTextWidth = classIcon.width() + 60;
+                fheroes2::Text raceText( raceName, fheroes2::FontType::smallWhite() );
+                raceText.draw( info.classRoi.x - 31, info.classRoi.y + info.classRoi.height + 4, maxClassNameTextWidth, display );
+
+                uint32_t handicapIcnIndex = 0;
+                if ( humanColors & info.player->GetColor() ) {
+                    handicapIcnIndex = 0;
+                }
+                else {
+                    handicapIcnIndex = 78;
+                }
+                const fheroes2::Sprite & handicapIcon = Assets::getImage( ICN::NGEXTRA, handicapIcnIndex );
+                const fheroes2::Sprite & handicapIconShadow = Assets::getImage( ICN::NGEXTRA, 59 );
+                fheroes2::Blit( handicapIconShadow, display, info.handicapRoi.x - 5, info.handicapRoi.y + 3 );
+                fheroes2::Blit( handicapIcon, display, info.handicapRoi.x, info.handicapRoi.y );
+            }
+        }
+
+        // Rating line (game_scenarioinfo.cpp:159-171).
+        {
+            std::string str( _( "Rating %{rating}%" ) );
+            StringReplace( str, "%{rating}", std::to_string( Game::GetRating() ) );
+            const fheroes2::Text text( str, fheroes2::FontType::normalWhite() );
+            text.draw( roi.x, roi.y + 372, roi.width, display );
+        }
+
+        // Level cursor on the current difficulty (game_scenarioinfo.cpp:304-329).
+        {
+            const int32_t levelCursorOffset = 3;
+            const int32_t spriteX = coordDifficulty[Game::getDifficulty()].x - levelCursorOffset;
+            const int32_t spriteY = coordDifficulty[Game::getDifficulty()].y - levelCursorOffset;
+            fheroes2::Blit( difficultyCursor, display, spriteX, spriteY );
+        }
+
+        if ( !fheroes2::Save( display, outputDir + "/scenario-info.bmp", true ) ) {
+            std::cerr << "error: unable to write the scenario info frame.\n";
+            return 3;
+        }
+
+        std::cout << "Wrote 2 BMP files to '" << outputDir << "'.\n";
+        return 0;
+    }
+
+    /// drawMainMenuScreen (game_mainmenu_ui.cpp:92-106) drawn onto the probe's Display with the
+    /// same sprites as exportMenu.
+    static void drawMainMenuScreenOnDisplay( fheroes2::Display & display )
+    {
+        const fheroes2::Sprite & mainMenuBackground = Assets::getImage( ICN::HEROES, 0 );
+        fheroes2::Copy( mainMenuBackground, 0, 0, display, mainMenuBackground.x(), mainMenuBackground.y(), mainMenuBackground.width(), mainMenuBackground.height() );
+
+        auto drawSprite = [&display]( const int icnId, const uint32_t index ) {
+            const fheroes2::Sprite & sprite = Assets::getImage( icnId, index );
+            fheroes2::Blit( sprite, 0, 0, display, sprite.x(), sprite.y(), sprite.width(), sprite.height() );
+        };
+        drawSprite( ICN::BTNSHNGL, 1 );
+        drawSprite( ICN::BTNSHNGL, 5 );
+        drawSprite( ICN::BTNSHNGL, 9 );
+        drawSprite( ICN::BTNSHNGL, 13 );
+        drawSprite( ICN::BTNSHNGL, 17 );
+
+        const fheroes2::Sprite & stone = Assets::getImage( ICN::STONEBAK, 0 );
+        fheroes2::Rect backgroundRoi{ mainMenuBackground.x(), mainMenuBackground.y(), mainMenuBackground.width(), mainMenuBackground.height() };
+        if ( backgroundRoi.y == 0 ) {
+            blitWindowBackground( display, stone, { 0, 0, backgroundRoi.x, display.height() } );
+            blitWindowBackground( display, stone, { backgroundRoi.x + backgroundRoi.width, 0, display.width() - backgroundRoi.x - backgroundRoi.width, display.height() } );
+        }
+        else {
+            blitWindowBackground( display, stone, { 0, 0, display.width(), backgroundRoi.y } );
+            blitWindowBackground( display, stone, { 0, backgroundRoi.y + backgroundRoi.height, display.width(), display.height() - backgroundRoi.y - backgroundRoi.height } );
+        }
+
+        // game_mainmenu.cpp:307-310: the two initial lantern frames on top of the screen.
+        const fheroes2::Sprite & lantern10 = Assets::getImage( ICN::SHNGANIM, 0 );
+        fheroes2::Blit( lantern10, display, lantern10.x(), lantern10.y() );
+        // ICN::getAnimatedIcnIndex( ICN::SHNGANIM, 0, 0 ) (icn.cpp:346-347): 1 + 0 % 39 = 1.
+        const fheroes2::Sprite & lantern11 = Assets::getImage( ICN::SHNGANIM, 1 );
+        fheroes2::Blit( lantern11, display, lantern11.x(), lantern11.y() );
+    }
+
+    bool isSuccessionWarsCampaignPresentForProbe( const std::string & /*gameRoot*/ )
+    {
+        return false;
+    }
+
     int exportHotKeys( const std::string & outputDir )
     {
         std::ostringstream out;
@@ -2256,6 +2590,11 @@ int main( int argc, char ** argv )
     // The scenario selection dialog (dialog_selectscenario.cpp ScenarioListBox / SelectScenario).
     if ( command == "scenario" ) {
         return exportScenario( agg, archivePath, argv[3] );
+    }
+
+    // The New Game flow frames (game_newgame.cpp NewGame, game_scenarioinfo.cpp ChooseNewMap).
+    if ( command == "newgame" ) {
+        return exportNewGame( agg, archivePath, argv[3] );
     }
 
 

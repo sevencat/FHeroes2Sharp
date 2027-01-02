@@ -90,6 +90,34 @@ internal static class Program
             return MapsProbe.Run(args[1], archivePath);
         }
 
+        if (args.Length >= 2 && args[0] == "newgame")
+        {
+            // Draws the New Game menu and scenario info frames plus the rating/player data:
+            // FHeroes2.AssetProbe newgame <OUTDIR> --agg <Heroes2.agg> [--h2d <resurrection.h2d>]
+            string? newGameArchive = ReadOption(args, "--agg");
+            if (newGameArchive is null)
+            {
+                Console.Error.WriteLine("error: --agg <Heroes2.agg> is required.");
+                return 2;
+            }
+
+            return NewGameProbe.Run(args[1], newGameArchive, ReadOption(args, "--h2d"));
+        }
+
+        if (args.Length >= 3 && args[0] == "world")
+        {
+            // Loads a map with World.LoadMapMP2 and prints the world summary:
+            // FHeroes2.AssetProbe world <map.mp2|map.mx2> <OUT.txt>
+            return WorldProbe.Run(args[1], args[2]);
+        }
+
+        if (args.Length >= 3 && args[0] == "objectinfo")
+        {
+            // Prints the adventure map object catalog (map_object_info.cpp):
+            // FHeroes2.AssetProbe objectinfo <GROUP_NAME|all> <OUT.txt>
+            return ObjectInfoProbe.Run(args[1], args[2]);
+        }
+
         if (args.Length >= 3 && args[0] == "mp2")
         {
             // Reads an MP2/MX2 map file with Mp2File and writes the section dump:

@@ -414,6 +414,44 @@ if (Test-Path -LiteralPath $runtimePath) {
 # maps_fileinfo.cpp / mp2_helper.cpp and prints the parsed sections. It links only those game
 # sources plus the probe shims; no SDL2 is needed. Build failures are reported but do not fail
 # the reference exporter build.
+# The new game flow comparison tool (tools/reference/fh2_newgame_dump.cpp): prints the rating
+# table, the player controls per human player count and the step-4-player offsets. It links the
+# same game sources as the MP2 reader, with the Players glue provided by the probe stubs.
+function Build-NewGameDump {
+    $ngOutput = Join-Path $outputDirectory 'fh2_newgame_dump.exe'
+    $ngBuildDirectory = Join-Path $buildDirectory 'newgame'
+    New-Item -ItemType Directory -Force -Path $ngBuildDirectory | Out-Null
+    $ngResponse = Join-Path $ngBuildDirectory 'fh2_newgame_dump.rsp'
+    $ngArguments = @(
+        '/nologo'
+        '/std:c++17'
+        '/EHsc'
+        '/O2'
+        '/MT'
+        '/DNDEBUG'
+        '/W3'
+        '/utf-8'
+        "/I$(Join-Path $Fheroes2Source 'src/engine')"
+        "/I$(Join-Path $Fheroes2Source 'src')"
+        "/I$(Join-Path $PSScriptRoot '../reference')"
+        "/I$(Join-Path $resolvedSdl2 'include')"
+        "/I$resolvedZlib"
+        "/Fo$ngBuildDirectory\\"
+        "/Fe$ngOutput"
+        "`"$(Join-Path $PSScriptRoot '../reference/fh2_newgame_dump.cpp')`""
+    ) + ($gameIncludeDirectories | ForEach-Object { "/I$_" }) + ($engineSources | ForEach-Object { "`"$_`"" }) + ($zlibSources | ForEach-Object { "`"$_`"" }) + @(
+        "`"$(Join-Path $resolvedSdl2 'lib\x64\SDL2.lib')`""
+    )
+    Set-Content -LiteralPath $ngResponse -Value $ngArguments -Encoding ASCII
+    & (Join-Path $msvc.BinDirectory 'cl.exe') "@$ngResponse"
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "New game flow reader written to '$ngOutput'."
+    }
+    else {
+        Write-Warning "The new game flow reader (fh2_newgame_dump.exe) failed to build."
+    }
+}
+
 function Build-Mp2Dump {
     $mp2Output = Join-Path $outputDirectory 'fh2_mp2_dump.exe'
     $mp2BuildDirectory = Join-Path $buildDirectory 'mp2'
@@ -449,4 +487,84 @@ function Build-Mp2Dump {
     }
 }
 
+# The world map loader summary (tools/reference/fh2_world_dump.cpp): reads a map with the real
+# mp2_helper.cpp and the Maps::Tile stubs of the probe and prints the object / UID statistics
+# of World::LoadMapMP2 (world_loadmap.cpp:141-709). Like the other dump readers it links the
+# same sources as the reference exporter without SDL2 main.
+function Build-WorldDump {
+    $worldOutput = Join-Path $outputDirectory 'fh2_world_dump.exe'
+    $worldBuildDirectory = Join-Path $buildDirectory 'world'
+    New-Item -ItemType Directory -Force -Path $worldBuildDirectory | Out-Null
+    $worldResponse = Join-Path $worldBuildDirectory 'fh2_world_dump.rsp'
+    $worldArguments = @(
+        '/nologo'
+        '/std:c++17'
+        '/EHsc'
+        '/O2'
+        '/MT'
+        '/DNDEBUG'
+        '/W3'
+        '/utf-8'
+        "/I$(Join-Path $Fheroes2Source 'src/engine')"
+        "/I$(Join-Path $Fheroes2Source 'src')"
+        "/I$(Join-Path $PSScriptRoot '../reference')"
+        "/I$(Join-Path $resolvedSdl2 'include')"
+        "/I$resolvedZlib"
+        "/Fo$worldBuildDirectory\\"
+        "/Fe$worldOutput"
+        "`"$(Join-Path $PSScriptRoot '../reference/fh2_world_dump.cpp')`""
+    ) + ($gameIncludeDirectories | ForEach-Object { "/I$_" }) + ($engineSources | ForEach-Object { "`"$_`"" }) + ($zlibSources | ForEach-Object { "`"$_`"" }) + @(
+        "`"$(Join-Path $resolvedSdl2 'lib\x64\SDL2.lib')`""
+    )
+    Set-Content -LiteralPath $worldResponse -Value $worldArguments -Encoding ASCII
+    & (Join-Path $msvc.BinDirectory 'cl.exe') "@$worldResponse"
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "World loader summary written to '$worldOutput'."
+    }
+    else {
+        Write-Warning "The world loader summary (fh2_world_dump.exe) failed to build."
+    }
+}
+
+function Build-ObjectInfoDump {
+    $objectInfoOutput = Join-Path $outputDirectory 'fh2_object_info_dump.exe'
+    $objectInfoBuildDirectory = Join-Path $buildDirectory 'objectinfo'
+    New-Item -ItemType Directory -Force -Path $objectInfoBuildDirectory | Out-Null
+    $objectInfoResponse = Join-Path $objectInfoBuildDirectory 'fh2_object_info_dump.rsp'
+    $objectInfoSource = Join-Path (Join-Path $Fheroes2Source 'src/fheroes2/maps') 'map_object_info.cpp'
+    $objectInfoArguments = @(
+        '/nologo'
+        '/std:c++17'
+        '/EHsc'
+        '/O2'
+        '/MT'
+        '/DNDEBUG'
+        '/W3'
+        '/utf-8'
+        "/I$(Join-Path $Fheroes2Source 'src/engine')"
+        "/I$(Join-Path $Fheroes2Source 'src')"
+        "/I$(Join-Path $PSScriptRoot '../reference')"
+        "/I$(Join-Path $resolvedSdl2 'include')"
+        "/I$resolvedZlib"
+        "/Fo$objectInfoBuildDirectory\\"
+        "/Fe$objectInfoOutput"
+        "`"$(Join-Path $PSScriptRoot '../reference/fh2_object_info_dump.cpp')`""
+        "`"$(Join-Path $PSScriptRoot '../reference/fh2_object_info_shim.cpp')`""
+        "`"$objectInfoSource`""
+    ) + ($gameIncludeDirectories | ForEach-Object { "/I$_" }) + ($engineSources | ForEach-Object { "`"$_`"" }) + ($zlibSources | ForEach-Object { "`"$_`"" }) + @(
+        "`"$(Join-Path $resolvedSdl2 'lib\x64\SDL2.lib')`""
+    )
+    Set-Content -LiteralPath $objectInfoResponse -Value $objectInfoArguments -Encoding ASCII
+    & (Join-Path $msvc.BinDirectory 'cl.exe') "@$objectInfoResponse"
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Object catalog dump written to '$objectInfoOutput'."
+    }
+    else {
+        Write-Warning "The object catalog dump (fh2_object_info_dump.exe) failed to build."
+    }
+}
+
 Build-Mp2Dump
+Build-NewGameDump
+Build-WorldDump
+Build-ObjectInfoDump

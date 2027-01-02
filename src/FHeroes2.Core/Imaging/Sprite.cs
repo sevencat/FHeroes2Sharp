@@ -108,6 +108,19 @@ public sealed class Sprite
     }
 
     /// <summary>
+    /// Adds an all-zero transform layer to a single layer sprite, the <c>Copy( out, temp )</c>
+    /// that <c>copyTransformLayer</c> performs (image.cpp:1443-1446). Does nothing when the
+    /// transform layer already exists.
+    /// </summary>
+    public void EnableTransformLayer()
+    {
+        if (Transform is null && Width > 0 && Height > 0)
+        {
+            Transform = new byte[Width * Height];
+        }
+    }
+
+    /// <summary>
     /// Reallocates the sprite to <paramref name="width"/> x <paramref name="height"/>, the
     /// <c>fheroes2::Image::resize</c> (image.cpp:549-572). An empty size clears the image.
     /// The same size leaves the image unchanged.

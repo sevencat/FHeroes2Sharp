@@ -92,6 +92,16 @@ public sealed class ButtonGroup
         }
     }
 
+    /// <summary>
+    /// The default constructor <c>ButtonGroup()</c> (ui_button.h:325): an empty group that the
+    /// caller fills with <see cref="CreateButton(int, int, string, int, int, int)"/>
+    /// (game_newgame.cpp:435-439).
+    /// </summary>
+    public ButtonGroup(IcnAssets assets)
+    {
+        _assets = assets;
+    }
+
     /// <summary><c>ButtonGroup( texts )</c> (ui_button.cpp:550-561): text buttons on stone backgrounds.</summary>
     public ButtonGroup(IcnAssets assets, IReadOnlyList<string> texts, bool isEvilInterface = false)
     {

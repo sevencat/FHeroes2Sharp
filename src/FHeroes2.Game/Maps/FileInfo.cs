@@ -146,6 +146,21 @@ public sealed class FileInfo
         CreatorNotes = string.Empty;
     }
 
+    /// <summary><c>AllowChangeRace</c> (maps_fileinfo.h:140-143): the colour is in the random race set.</summary>
+    public bool AllowChangeRace(PlayerColor color) => (ColorsOfRandomRaces & (int)color) != 0;
+
+    /// <summary><c>Maps::FileInfo::KingdomRace</c> (maps_fileinfo.cpp:581-599): the race of a colour.</summary>
+    public int KingdomRace(PlayerColor color) => color switch
+    {
+        PlayerColor.BLUE => Races[0],
+        PlayerColor.GREEN => Races[1],
+        PlayerColor.RED => Races[2],
+        PlayerColor.YELLOW => Races[3],
+        PlayerColor.ORANGE => Races[4],
+        PlayerColor.PURPLE => Races[5],
+        _ => Race.NONE,
+    };
+
     /// <summary><c>AllowCompHumanColors</c> (maps_fileinfo.h:88-91).</summary>
     public int AllowCompHumanColors() => ColorsAvailableForHumans & ColorsAvailableForComp;
 

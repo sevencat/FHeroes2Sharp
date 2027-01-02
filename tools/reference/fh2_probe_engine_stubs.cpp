@@ -22,6 +22,7 @@
 #include "game_interface.h"
 #include "localevent.h"
 #include "game.h"
+#include "difficulty.h"
 #include "race.h"
 #include "render_processor.h"
 #include "translations.h"
@@ -234,8 +235,42 @@ const Player * Players::GetCurrent() const
     return nullptr;
 }
 
-void Players::Init( const Maps::FileInfo & /*fileInfo*/ )
+// players.cpp:295-347 Players::Init( const Maps::FileInfo & ) + Players::Clear (players.cpp:283-293):
+// the scenario info frame needs the real player list (colour / race / control / friends).
+void Players::Init( const Maps::FileInfo & fi )
 {
+    if ( fi.kingdomColors == 0 ) {
+        return;
+    }
+
+    clear();
+
+    const PlayerColorsVector colors( fi.kingdomColors );
+    Player * first = nullptr;
+
+    for ( const PlayerColor color : colors ) {
+        Player * player = new Player( color );
+        player->SetRace( fi.KingdomRace( color ) );
+        player->SetControl( CONTROL_AI );
+        player->SetFriends( fi.unions[Color::GetIndex( color )] | color );
+
+        if ( ( fi.HumanOnlyColors() & color ) && Settings::Get().IsGameType( Game::TYPE_MULTI ) ) {
+            player->SetControl( CONTROL_HUMAN );
+        }
+        else if ( fi.colorsAvailableForHumans & color ) {
+            player->SetControl( player->GetControl() | CONTROL_HUMAN );
+        }
+
+        if ( !first && ( player->GetControl() & CONTROL_HUMAN ) ) {
+            first = player;
+        }
+
+        push_back( player );
+    }
+
+    if ( first ) {
+        first->SetControl( CONTROL_HUMAN );
+    }
 }
 
 // --- Adventure map (game_hotkeys.cpp:388-396 HotKeyPressEvent) -------------------------------
@@ -631,4 +666,199 @@ namespace fheroes2
     {
         return getLanguageFromAbbreviation( Settings::Get().getGameLanguage() );
     }
+}
+
+// --- New game flow helpers (M3.2) -------------------------------------------------------------
+// The real implementations live in race.cpp / players.cpp / game.cpp, which pull in the whole
+// kingdom and world modules. The bodies below are copied from those files for the parts used
+// by the 'newgame' export: the race names, the race icon indexes, the player default name and
+// the color masks, the difficulty/rating arithmetic and Game::GetStep4Player.
+
+namespace
+{
+    const char * translated( const char * text )
+    {
+        return Translation::gettext( text );
+    }
+}
+
+const char * Race::String( const int race )
+{
+    switch ( race ) {
+    case Race::KNGT:
+        return translated( "Knight" );
+    case Race::BARB:
+        return translated( "Barbarian" );
+    case Race::SORC:
+        return translated( "Sorceress" );
+    case Race::WRLK:
+        return translated( "Warlock" );
+    case Race::WZRD:
+        return translated( "Wizard" );
+    case Race::NECR:
+        return translated( "Necromancer" );
+    case Race::MULT:
+        return translated( "Multi" );
+    case Race::RAND:
+        return translated( "race|Random" );
+    default:
+        return translated( "race|Neutral" );
+    }
+}
+
+const char * Race::DoubleLinedString( const int race )
+{
+    switch ( race ) {
+    case Race::KNGT:
+        return translated( "doubleLined|Knight" );
+    case Race::BARB:
+        return translated( "doubleLined|Barbarian" );
+    case Race::SORC:
+        return translated( "doubleLined|Sorceress" );
+    case Race::WRLK:
+        return translated( "doubleLined|Warlock" );
+    case Race::WZRD:
+        return translated( "doubleLined|Wizard" );
+    case Race::NECR:
+        return translated( "doubleLined|Necro-\nmancer" );
+    case Race::MULT:
+        return translated( "doubleLinedRace|Multi" );
+    case Race::RAND:
+        return translated( "doubleLinedRace|Random" );
+    default:
+        return translated( "doubleLinedRace|Neutral" );
+    }
+}
+
+uint32_t Race::getRaceIcnIndex( const int race, const bool isActivePlayer )
+{
+    switch ( race ) {
+    case Race::KNGT:
+        return isActivePlayer ? 51 : 70;
+    case Race::BARB:
+        return isActivePlayer ? 52 : 71;
+    case Race::SORC:
+        return isActivePlayer ? 53 : 72;
+    case Race::WRLK:
+        return isActivePlayer ? 54 : 73;
+    case Race::WZRD:
+        return isActivePlayer ? 55 : 74;
+    case Race::NECR:
+        return isActivePlayer ? 56 : 75;
+    case Race::MULT:
+        return isActivePlayer ? 57 : 76;
+    case Race::RAND:
+        return 58;
+    default:
+        return 58;
+    }
+}
+
+std::string Player::GetName() const
+{
+    if ( _name.empty() ) {
+        return GetDefaultName();
+    }
+
+    return _name;
+}
+
+PlayerColorsSet Players::GetColors( const int control, const bool strong ) const
+{
+    PlayerColorsSet res = 0;
+
+    for ( const Player * player : *this ) {
+        if ( control == 0xFF || ( strong && player->GetControl() == control ) || ( !strong && ( player->GetControl() & control ) ) ) {
+            res |= player->GetColor();
+        }
+    }
+
+    return res;
+}
+
+int Game::getDifficulty()
+{
+    return Settings::Get().GameDifficulty();
+}
+
+uint32_t Game::GetRating()
+{
+    uint32_t rating = 50;
+
+    switch ( Settings::Get().getCurrentMapInfo().difficulty ) {
+    case Difficulty::NORMAL:
+        rating += 20;
+        break;
+    case Difficulty::HARD:
+        rating += 40;
+        break;
+    case Difficulty::EXPERT:
+    case Difficulty::IMPOSSIBLE:
+        rating += 80;
+        break;
+    default:
+        break;
+    }
+
+    switch ( Game::getDifficulty() ) {
+    case Difficulty::NORMAL:
+        rating += 30;
+        break;
+    case Difficulty::HARD:
+        rating += 50;
+        break;
+    case Difficulty::EXPERT:
+        rating += 70;
+        break;
+    case Difficulty::IMPOSSIBLE:
+        rating += 90;
+        break;
+    default:
+        break;
+    }
+
+    return rating;
+}
+
+int32_t Game::GetStep4Player( const int32_t currentId, const int32_t width, const int32_t totalCount )
+{
+    return currentId * width * maxNumOfPlayers / totalCount + ( width * ( maxNumOfPlayers - totalCount ) / ( 2 * totalCount ) );
+}
+
+// color.h:78-100 Color::String (inline in color.h, needs translations.cpp which is not linked).
+std::string Color::String( const PlayerColor color )
+{
+    switch ( color ) {
+    case PlayerColor::BLUE:
+        return translated( "Blue" );
+    case PlayerColor::GREEN:
+        return translated( "Green" );
+    case PlayerColor::RED:
+        return translated( "Red" );
+    case PlayerColor::YELLOW:
+        return translated( "Yellow" );
+    case PlayerColor::ORANGE:
+        return translated( "Orange" );
+    case PlayerColor::PURPLE:
+        return translated( "Purple" );
+    case PlayerColor::UNUSED:
+        return "Unknown";
+    default:
+        return "None";
+    }
+}
+
+// players.cpp:97-104 Player::Player( PlayerColor ): the probe does not link AI (the reference
+// picks a random personality there), so the personality is NONE.
+Player::Player( const PlayerColor color )
+    : _aiPersonality( AI::Personality::NONE )
+    , _color( color )
+    , _friendsColors( static_cast<PlayerColorsSet>( color ) )
+{
+}
+
+// players.cpp:111-119 Player::GetControl (the _isAIAutoControlMode flag is never set in the probe).
+int Player::GetControl() const
+{
+    return _control;
 }

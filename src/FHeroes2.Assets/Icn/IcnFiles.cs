@@ -208,4 +208,47 @@ public static class IcnFiles
     public const string ButtonMapSizeLarge = "BUTTON_MAPSIZE_LARGE";
     public const string ButtonMapSizeXLarge = "BUTTON_MAPSIZE_XLARGE";
     public const string ButtonMapSizeAll = "BUTTON_MAPSIZE_ALL";
+
+    /// <summary><c>ICN::BTNNEWGM</c> (icn.h:83, icn.cpp:56) - the New Game menu button pairs (STANDARD GAME, CAMPAIGN GAME, MULTI-PLAYER GAME).</summary>
+    public const string BtnNewGm = "BTNNEWGM.ICN";
+
+    /// <summary><c>ICN::BTNMP</c> (icn.h:80, icn.cpp:56) - the hot seat button pair.</summary>
+    public const string BtnMp = "BTNMP.ICN";
+
+    /// <summary><c>ICN::BTNHOTST</c> (icn.h:77, icn.cpp:55) - the 2..6 players button pairs.</summary>
+    public const string BtnHotSt = "BTNHOTST.ICN";
+
+    /// <summary><c>ICN::X_LOADCM</c> (icn.h:889, icn.cpp:218) - the PoL campaign selection buttons.</summary>
+    public const string XLoadCm = "X_LOADCM.ICN";
+
+    /// <summary><c>ICN::NGHSBKG</c> (icn.cpp:132) - the New Game scenario-info background (difficulty icons source).</summary>
+
+    /// <summary><c>ICN::X_IVY</c> (icn.cpp:217, icn.h) - the Price of Loyalty campaign selection artwork.</summary>
+    public const string XIvy = "X_IVY.ICN";
+
+    /// <summary><c>ICN::CAMPBKGE</c> (icn.cpp:57) - the evil campaign background, source of the evil metallic textbox.</summary>
+    public const string CampBkgEvil = "CAMPBKGE.ICN";
+    public const string NghsBkg = "NGHSBKG.ICN";
+
+    /// <summary><c>ICN::NGEXTRA</c> (icn.cpp:132) - the scenario info player type / class / handicap icons.</summary>
+    public const string NgExtra = "NGEXTRA.ICN";
+
+    /// <summary><c>ICN::BUTTONS_NEW_GAME_MENU_GOOD/EVIL</c> (icn.h:1014-1015): generated New Game menu buttons (game_assets.cpp:1658-1725 / 1488-1556).</summary>
+    public const string ButtonsNewGameMenuGood = "BUTTONS_NEW_GAME_MENU_GOOD";
+    public const string ButtonsNewGameMenuEvil = "BUTTONS_NEW_GAME_MENU_EVIL";
+
+    /// <summary><c>ICN::BUTTON_MAP_SELECT_GOOD/EVIL</c> (icn.h:1092-1093): the SELECT map button on the scenario info box.</summary>
+    public const string ButtonMapSelectGood = "BUTTON_MAP_SELECT_GOOD";
+    public const string ButtonMapSelectEvil = "BUTTON_MAP_SELECT_EVIL";
+
+    /// <summary><c>ICN::DIFFICULTY_ICON_EASY..IMPOSSIBLE</c> (icn.h:1125-1129): generated from NGHSBKG (game_assets.cpp:3993-4041).</summary>
+    public const string DifficultyIconEasy = "DIFFICULTY_ICON_EASY";
+    public const string DifficultyIconNormal = "DIFFICULTY_ICON_NORMAL";
+    public const string DifficultyIconHard = "DIFFICULTY_ICON_HARD";
+    public const string DifficultyIconExpert = "DIFFICULTY_ICON_EXPERT";
+    public const string DifficultyIconImpossible = "DIFFICULTY_ICON_IMPOSSIBLE";
+
+    /// <summary><c>ICN::METALLIC_BORDERED_TEXTBOX_GOOD/EVIL</c> (icn.h:1131-1132): the scenario title box (game_assets.cpp:4043-4095).</summary>
+    public const string MetallicBorderedTextboxGood = "METALLIC_BORDERED_TEXTBOX_GOOD";
+    public const string MetallicBorderedTextboxEvil = "METALLIC_BORDERED_TEXTBOX_EVIL";
 }
